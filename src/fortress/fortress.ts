@@ -17,36 +17,49 @@ export function buildKeep(): FortressRefs {
   const mb = new MB();
   const H = 9;
   const T = 1.6;
-  // walls: north, west, east, and south with a doorway
-  mb.add(M.keep, box(22, H, T), 0, H / 2, -22);
-  mb.add(M.keep, box(T, H, 14), -10, H / 2, -16);
-  mb.add(M.keep, box(T, H, 14), 10, H / 2, -16);
-  mb.add(M.keep, box(7.4, H, T), -6.3, H / 2, -10);
-  mb.add(M.keep, box(7.4, H, T), 6.3, H / 2, -10);
-  mb.add(M.keep, box(5.2, H - 5.6, T), 0, 5.6 + (H - 5.6) / 2, -10);
-  // door arch trim and plinth
-  mb.add(M.stone, box(23, 1.2, 15), 0, -0.4, -16);
-  for (const sx of [-1, 1]) mb.add(M.stone, box(0.7, 5.8, 2.0), sx * 2.95, 2.9, -10);
-  mb.add(M.stone, box(6.6, 0.8, 2.0), 0, 5.9, -10);
-  // floor flagstones inside
-  mb.add(M.stoneDark, box(18.4, 0.1, 10.4, 2), 0, 0.06, -16);
-  // roof: gabled with overhang, plus corner turrets
-  mb.add(M.roof, prism(15.6, 5.2, 23.6), 0, H, -16, 0, Math.PI / 2, 0);
-  mb.add(M.keep, box(22.6, 0.6, 15.2), 0, H, -16);
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    const x = sx * 10.4, z = -16 + sz * 6.4;
-    mb.add(M.keep, new THREE.CylinderGeometry(1.7, 1.9, H + 4, 10), x, (H + 4) / 2, z);
-    mb.add(M.roof, new THREE.ConeGeometry(2.2, 4.4, 10), x, H + 4 + 2.2, z);
-    mb.add(M.iron, new THREE.CylinderGeometry(0.04, 0.04, 2, 4), x, H + 4 + 5, z);
-    for (let k = 0; k < 4; k++) mb.add(M.stoneDark, box(0.25, 1.0, 0.1), x + Math.sin(k * 1.57 + 0.78) * 1.72, H - 1, z + Math.cos(k * 1.57 + 0.78) * 1.72, 0, k * 1.57 + 0.78, 0);
-  }
-  // great windows (dark recesses) and buttresses
-  for (const x of [-6, 0, 6]) mb.add(M.iron, box(1.0, 2.6, 0.2), x, 6, -22.85);
-  for (const z of [-19, -13]) { mb.add(M.iron, box(0.2, 2.6, 1.0), -10.85, 6, z); mb.add(M.iron, box(0.2, 2.6, 1.0), 10.85, 6, z); }
+  // walls: plaster over a dark timber frame; south face has the doorway
+  mb.add(M.plaster, box(22, H, T, 3), 0, H / 2, -22);
+  mb.add(M.plaster, box(T, H, 14, 3), -10, H / 2, -16);
+  mb.add(M.plaster, box(T, H, 14, 3), 10, H / 2, -16);
+  mb.add(M.plaster, box(7.4, H, T, 3), -6.3, H / 2, -10);
+  mb.add(M.plaster, box(7.4, H, T, 3), 6.3, H / 2, -10);
+  mb.add(M.plaster, box(5.2, H - 5.6, T, 3), 0, 5.6 + (H - 5.6) / 2, -10);
+  // black timber: base skirt, mid rail, corner and door posts
+  mb.add(M.kuro, box(22.3, 2.2, 14.3), 0, 1.1 + 0.01, -16);
+  mb.add(M.kuro, box(22.25, 0.35, 14.25), 0, H * 0.62, -16);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.add(M.kuro, box(0.5, H, 0.5), sx * 10.9, H / 2, -16 + sz * 6.9);
+  // stone plinth (ishigaki)
+  mb.add(M.ishigaki, box(24, 1.4, 16.4, 3), 0, -0.5, -16);
+  for (const sx of [-1, 1]) mb.add(M.lacquer, box(0.6, 5.8, 1.9), sx * 2.95, 2.9, -10);
+  mb.add(M.kuro, box(6.8, 0.8, 2.0), 0, 5.9, -10);
+  // floor: dark polished boards
+  mb.add(M.kuro, box(18.4, 0.1, 10.4, 2), 0, 0.06, -16);
+  // roofs: broad hipped roof over the hall, two storeys above, gold shachi on the ridge
+  const hip = new THREE.ConeGeometry(Math.SQRT2, 1, 4, 1);
+  hip.rotateY(Math.PI / 4);
+  mb.add(M.roof, hip, 0, H + 1.6, -16, 0, 0, 0, 13.2, 3.4, 9.2);
+  mb.add(M.plaster, box(26, 0.12, 17.8), 0, H - 0.04, -16);
+  mb.add(M.kuro, box(12, 0.5, 7.6), 0, H + 2.3, -16);
+  mb.add(M.plaster, box(11.4, 3.0, 7.2, 3), 0, H + 3.9, -16);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.add(M.kuro, box(0.35, 3.0, 0.35), sx * 5.6, H + 3.9, -16 + sz * 3.5);
+  for (const x of [-3.6, -1.2, 1.2, 3.6]) { mb.add(M.lanternLit, box(0.7, 0.9, 0.06), x, H + 4.1, -12.37); mb.add(M.kuro, box(0.7, 0.9, 0.06), x, H + 4.1, -19.63); }
+  mb.add(M.roof, hip, 0, H + 6.2, -16, 0, 0, 0, 8.6, 2.2, 6.0);
+  mb.add(M.plaster, box(6.4, 2.6, 4.4, 3), 0, H + 7.9, -16);
+  for (const x of [-1.8, 0, 1.8]) mb.add(M.lanternLit, box(0.6, 0.8, 0.06), x, H + 8.0, -13.77);
+  mb.add(M.roof, prism(6.4, 2.6, 7.6), 0, H + 9.0, -16, 0, Math.PI / 2, 0);
+  mb.add(M.roof, hip, 0, H + 9.1, -16, 0, 0, 0, 4.8, 1.4, 3.6);
+  for (const sx of [-1, 1]) mb.add(M.gold, new THREE.ConeGeometry(0.3, 1.0, 6), sx * 3.7, H + 11.9, -16, 0, 0, sx * -0.5);
+  // chidori gable over the doorway
+  mb.add(M.roof, prism(7.6, 2.4, 3.2), 0, H + 0.4, -9.4);
+  mb.add(M.plaster, prism(6.6, 2.0, 0.2), 0, H + 0.45, -7.85);
+  mb.add(M.gold, new THREE.CylinderGeometry(0.35, 0.35, 0.06, 12), 0, H + 1.1, -7.72, Math.PI / 2, 0, 0);
+  // lit shoji windows on the long faces
+  for (const x of [-6, 0, 6]) mb.add(M.lanternLit, box(1.4, 1.6, 0.2), x, 6, -22.85);
+  for (const z of [-19, -13]) { mb.add(M.lanternLit, box(0.2, 1.6, 1.4), -10.85, 6, z); mb.add(M.lanternLit, box(0.2, 1.6, 1.4), 10.85, 6, z); }
   // interior: pillars, dais, braziers, long table
-  for (const x of [-5, 5]) for (const z of [-19.5, -13]) mb.add(M.keep, new THREE.CylinderGeometry(0.45, 0.55, H, 10), x, H / 2, z);
-  mb.add(M.stone, new THREE.CylinderGeometry(2.6, 3.0, 0.6, 12), 0, 0.3, -16);
-  mb.add(M.stone, new THREE.CylinderGeometry(1.8, 2.2, 0.5, 12), 0, 0.85, -16);
+  for (const x of [-5, 5]) for (const z of [-19.5, -13]) mb.add(M.kuro, box(0.7, H, 0.7), x, H / 2, z);
+  mb.add(M.ishigaki, new THREE.CylinderGeometry(2.6, 3.0, 0.6, 12), 0, 0.3, -16);
+  mb.add(M.lacquer, new THREE.CylinderGeometry(1.8, 2.2, 0.5, 12), 0, 0.85, -16);
   mb.add(M.stone, new THREE.CylinderGeometry(0.4, 0.6, 1.2, 8), 0, 1.6, -16);
   for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.78; mb.add(M.iron, new THREE.CylinderGeometry(0.06, 0.04, 2.6, 5), Math.cos(a) * 2.2, 1.6, -16 + Math.sin(a) * 2.2); }
   mb.add(M.woodDark, box(1.4, 0.15, 5), -6.5, 1.0, -16); mb.add(M.woodDark, box(1.2, 0.95, 4.6), -6.5, 0.48, -16);
