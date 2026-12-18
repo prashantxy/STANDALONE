@@ -42,9 +42,9 @@ const KEYS: Key[] = [
   { t: 0.3, top: 0x4a6488, hor: 0xb0b8bd, sun: 0xfff3e2, sunI: 3.0, amb: 0.68, fog: 0x8a939a },
   { t: 0.44, top: 0x3a4a68, hor: 0xb48a6c, sun: 0xffb070, sunI: 2.3, amb: 0.55, fog: 0x7c7270 },
   { t: 0.52, top: 0x1c2440, hor: 0x7e5448, sun: 0xff8048, sunI: 0.8, amb: 0.38, fog: 0x3e3a48 },
-  { t: 0.6, top: 0x0a0e1a, hor: 0x1e2636, sun: 0x9ab0e0, sunI: 0.55, amb: 0.26, fog: 0x171d2a },
-  { t: 0.75, top: 0x070a12, hor: 0x161d2c, sun: 0x9ab0e0, sunI: 0.6, amb: 0.24, fog: 0x121722 },
-  { t: 0.92, top: 0x0d1224, hor: 0x2c2c3a, sun: 0x9ab0e0, sunI: 0.5, amb: 0.28, fog: 0x1e2030 },
+  { t: 0.6, top: 0x111a30, hor: 0x2c3a56, sun: 0xa8bce8, sunI: 1.3, amb: 0.5, fog: 0x26324a },
+  { t: 0.75, top: 0x0e1628, hor: 0x26344e, sun: 0xa8bce8, sunI: 1.4, amb: 0.5, fog: 0x222d44 },
+  { t: 0.92, top: 0x141c34, hor: 0x343a52, sun: 0xa8bce8, sunI: 1.2, amb: 0.5, fog: 0x2a3044 },
   { t: 1.0, top: 0x2d3650, hor: 0x9a7a70, sun: 0xffa878, sunI: 1.0, amb: 0.42, fog: 0x6a6470 },
 ];
 
@@ -114,14 +114,16 @@ export class Sky {
     scene.add(this.rain);
   }
 
+  private renderer?: THREE.WebGLRenderer;
   attach(renderer: THREE.WebGLRenderer) {
+    this.renderer = renderer;
     this.pmrem = new THREE.PMREMGenerator(renderer);
   }
 
   private refreshEnv(sunDir: THREE.Vector3, sunCol: THREE.Color, sunI: number, fill: number) {
     if (!this.pmrem) return;
     // ground bounce: grass and earth lit by the sun and the sky
-    const up = Math.max(0, sunDir.y);
+    const up = Math.abs(sunDir.y); // sun by day, moon (opposite) by night
     const g = this.envGround.material.color;
     g.setRGB(0.42, 0.38, 0.27).multiply(new THREE.Color().copy(sunCol).multiplyScalar(sunI * up * 0.16).add(new THREE.Color().copy(this.mat.uniforms.horizon.value).multiplyScalar(0.35)));
     g.multiplyScalar(fill);
@@ -173,17 +175,20 @@ export class Sky {
     this.sun.intensity = lerp(a.sunI, b.sunI, k) * (1 - gloom * 0.6);
     const amb = lerp(a.amb, b.amb, k);
     // the sky probe carries the ambient; the hemisphere is only a soft moonlit fill so nights stay readable
-    this.scene.environmentIntensity = (0.55 + amb * 0.9) * (1 - gloom * 0.3);
-    this.hemi.intensity = 0.12 + this.night * 0.35;
-    this.hemi.color.setHex(0x6f86b8);
-    this.hemi.groundColor.setHex(0x1c1a20);
+    // moonlit nights keep a floor so the player can always read the field
+    this.scene.environmentIntensity = (0.55 + amb * 0.9 + this.night * 0.6) * (1 - gloom * 0.3);
+    this.hemi.intensity = 0.12 + this.night * 0.9;
+    this.hemi.color.setHex(0x7d96c8);
+    this.hemi.groundColor.setHex(0x2a2a36);
+    // eyes adjust: exposure opens up after dark so moonlit fields stay readable
+    if (this.renderer) this.renderer.toneMappingExposure = 1.15 + this.night * 0.85;
     this.envClock += dt;
     const stamp = Math.round(t * 240) + Math.round(gloom * 10) * 1000 + Math.round(this.dangerTint * 4) * 100000;
     if (this.envClock > 1.5 && stamp !== this.envStamp) {
       this.envClock = 0; this.envStamp = stamp;
-      this.refreshEnv(sunDir, u.sunCol.value, this.sun.intensity, 1 - this.night * 0.5);
+      this.refreshEnv(sunDir, u.sunCol.value, this.sun.intensity, 1 - this.night * 0.3);
     }
-    this.fog.density = 0.0065 + this.night * 0.004 + this.rainAmt * 0.006 + this.mistAmt * 0.014 + this.dangerTint * 0.003;
+    this.fog.density = 0.0065 + this.night * 0.0012 + this.rainAmt * 0.006 + this.mistAmt * 0.014 + this.dangerTint * 0.003;
     this.dome.position.copy(focus);
 
     // rain
