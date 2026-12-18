@@ -7,18 +7,19 @@ import { Structure } from '../fortress/structures';
 import { dampAngle, yawTo, rand } from '../core/util';
 import type { Unit } from './projectiles';
 import type { Enemy } from './enemy';
+import { M } from '../world/materials';
 
 export type SoldierKind = 'infantry' | 'archer' | 'shield' | 'spear' | 'heavy';
-export type Order = 'gate' | 'keep' | 'follow' | 'walls' | 'camp';
+export type Order = 'gate' | 'keep' | 'follow' | 'walls' | 'camp' | 'post';
 
 export interface SoldierDef { name: string; hp: number; dmg: number; range: number; windup: number; cd: number; speed: number; cost: Partial<Res>; weapon: WeaponKind; anims: Act[]; look: Look; block: number; desc: string }
 const BLUE = 0x26344a;
 export const SOLDIERS: Record<SoldierKind, SoldierDef> = {
-  infantry: { name: 'Man-at-Arms', desc: 'Steady swordsman.', hp: 90, dmg: 14, range: 2.3, windup: 0.4, cd: 1.1, speed: 4.8, cost: { food: 10, gold: 10 }, weapon: 'sword', anims: ['slashR', 'slashL'], block: 0, look: { armor: 0x5d6168, cloth: BLUE, trim: 0x8a6c38, helm: 'knight' } },
-  archer: { name: 'Archer', desc: 'Stations on watchtowers.', hp: 60, dmg: 13, range: 26, windup: 0.8, cd: 1.7, speed: 4.8, cost: { wood: 10, gold: 15 }, weapon: 'bow', anims: ['bow'], block: 0, look: { armor: 0x4f4a44, cloth: 0x2c3a2c, helm: 'hood' } },
-  shield: { name: 'Shield Guard', desc: 'Holds a line. Blocks most blows.', hp: 150, dmg: 10, range: 2.2, windup: 0.5, cd: 1.4, speed: 4.2, cost: { iron: 10, gold: 15, food: 5 }, weapon: 'sword', anims: ['thrust'], block: 0.65, look: { armor: 0x6a6e74, cloth: BLUE, helm: 'knight', shield: true, bulk: 1.1 } },
-  spear: { name: 'Spearman', desc: 'Long reach. Good at gates.', hp: 100, dmg: 18, range: 3.6, windup: 0.45, cd: 1.2, speed: 4.6, cost: { wood: 10, iron: 5, gold: 15 }, weapon: 'spear', anims: ['thrust'], block: 0, look: { armor: 0x5a5d62, cloth: BLUE, helm: 'knight' } },
-  heavy: { name: 'Heavy Warrior', desc: 'Huge axe. Slow, devastating.', hp: 190, dmg: 32, range: 2.8, windup: 0.75, cd: 1.8, speed: 3.9, cost: { iron: 20, gold: 30, food: 10 }, weapon: 'axe', anims: ['overhead'], block: 0.2, look: { armor: 0x707479, cloth: BLUE, helm: 'knight', bulk: 1.25, scale: 1.12 } },
+  infantry: { name: 'Ashigaru', desc: 'Steady swordsman.', hp: 90, dmg: 14, range: 2.3, windup: 0.4, cd: 1.1, speed: 4.8, cost: { food: 10, gold: 10 }, weapon: 'sword', anims: ['slashR', 'slashL'], block: 0, look: { armor: 0x1f2433, cloth: BLUE, trim: 0x8a6c38, helm: 'jingasa', samurai: true } },
+  archer: { name: 'Yumi Archer', desc: 'Stations on watchtowers.', hp: 60, dmg: 13, range: 26, windup: 0.8, cd: 1.7, speed: 4.8, cost: { wood: 10, gold: 15 }, weapon: 'bow', anims: ['bow'], block: 0, look: { armor: 0x232838, cloth: 0x2b3550, helm: 'jingasa' } },
+  shield: { name: 'Tate Guard', desc: 'Holds a line behind a wooden shield.', hp: 150, dmg: 10, range: 2.2, windup: 0.5, cd: 1.4, speed: 4.2, cost: { iron: 10, gold: 15, food: 5 }, weapon: 'sword', anims: ['thrust'], block: 0.65, look: { armor: 0x1f2433, cloth: BLUE, helm: 'kabuto', samurai: true, shield: true, bulk: 1.1, crest: 0xb8b8b8, mask: false } },
+  spear: { name: 'Yari Spearman', desc: 'Long reach. Good at gates.', hp: 100, dmg: 18, range: 3.6, windup: 0.45, cd: 1.2, speed: 4.6, cost: { wood: 10, iron: 5, gold: 15 }, weapon: 'spear', anims: ['thrust'], block: 0, look: { armor: 0x1f2433, cloth: BLUE, helm: 'jingasa', samurai: true } },
+  heavy: { name: 'Samurai', desc: 'Naginata. Slow, devastating.', hp: 190, dmg: 32, range: 2.8, windup: 0.75, cd: 1.8, speed: 3.9, cost: { iron: 20, gold: 30, food: 10 }, weapon: 'axe', anims: ['overhead'], block: 0.2, look: { armor: 0x1c2030, cloth: BLUE, helm: 'kabuto', samurai: true, bulk: 1.2, scale: 1.1 } },
 };
 
 let nextId = 1;
@@ -54,11 +55,12 @@ export class Soldier implements Unit {
   deadT = 0;
   removed = false;
   animIdx = 0;
+  postX = 0; postZ = 0;
 
   constructor(public kind: SoldierKind, x: number, z: number, hpMul = 1) {
     this.def = SOLDIERS[kind];
     this.maxHp = this.hp = this.def.hp * hpMul;
-    this.h = new Humanoid({ ...this.def.look, cloak: kind !== 'archer', cloakColor: 0x1c2636 });
+    this.h = new Humanoid({ ...this.def.look, sashimono: M.clanBanner.player });
     this.h.setWeapon(this.def.weapon);
     this.pos.set(x, floorAt(x, z, 'player'), z);
     unstick(this.pos, 'player');
@@ -75,6 +77,7 @@ export class Soldier implements Unit {
       case 'keep': return [col * 1.8, -5 + row * 1.8];
       case 'walls': return [col * 2.2 - 6, 18 - row * 2];
       case 'camp': return [G.world.campX + col * 1.6, G.world.campZ + 4 + row * 1.6];
+      case 'post': return [this.postX + col * 1.8, this.postZ + row * 1.8];
       case 'follow': {
         const p = G.player.pos, y = G.player.yaw;
         const back = 2.5 + row * 1.6, side = col * 1.5;
@@ -263,7 +266,7 @@ export class Soldier implements Unit {
 }
 
 export function soldierCap() {
-  return 4 + G.structures.levelSum('barracks') * 4 + G.flags.survivors.length;
+  return 4 + G.structures.levelSum('barracks') * 4 + G.flags.survivors.length + G.forts.held() * 2;
 }
 
 export function recruit(kind: SoldierKind, x: number, z: number, order?: Order) {
@@ -280,8 +283,9 @@ export function assignSlots() {
   const counts: Record<string, number> = {};
   for (const s of G.soldiers) {
     if (s.dead || s.station) continue;
-    counts[s.order] = counts[s.order] ?? 0;
-    s.slot = counts[s.order]++;
+    const key = s.order === 'post' ? `post${s.postX | 0},${s.postZ | 0}` : s.order;
+    counts[key] = counts[key] ?? 0;
+    s.slot = counts[key]++;
   }
 }
 
@@ -299,7 +303,7 @@ export function assignTowers() {
 
 export function orderAll(order: Order, kinds?: SoldierKind[]) {
   for (const s of G.soldiers) {
-    if (s.dead || (kinds && !kinds.includes(s.kind))) continue;
+    if (s.dead || (kinds && !kinds.includes(s.kind)) || s.order === 'post') continue;
     if (s.station && order !== 'walls') s.unstation();
     s.order = order; s.path = null; s.target = null;
   }

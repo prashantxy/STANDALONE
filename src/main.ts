@@ -5,7 +5,8 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { CinematicShader, Motes } from './world/post';
-import { Intro } from './intro';
+import { Intro, Skirmish } from './intro';
+import { Forts } from './game/forts';
 import { G, newFlags, isNight } from './state';
 import { Input } from './core/input';
 import { Sfx } from './core/audio';
@@ -98,6 +99,7 @@ function enterGate(muted: boolean) {
     document.body.classList.add('titling');
     title.classList.remove('hidden');
     intro = new Intro(title, camera);
+    skirmish = new Skirmish();
     intro.mountButtons(document.getElementById('t-actions')!);
     title.querySelector('.t-help')!.remove();
     btnC.textContent = hasSave() ? `Continue · Day ${G.time.day}` : 'Begin';
@@ -109,13 +111,15 @@ document.getElementById('btn-mute')!.onclick = () => enterGate(true);
 if (restart !== null) enterGate(restart === 'muted');
 
 let intro: Intro | null = null;
+let skirmish: Skirmish | null = null;
 btnC.onclick = () => {
   G.titleMode = false;
   intro?.destroy();
+  skirmish?.end(); skirmish = null;
   document.body.classList.remove('titling');
   title.classList.add('gone');
   Input.lock();
-  G.ui.cinematic('The Last Stronghold', G.time.elapsed > 1 && G.time.day > 1 ? `Day ${G.time.day}. The walls remember you.` : 'The walls are cracked. The gate barely holds. Night will bring them.', 4.5);
+  G.ui.cinematic('The Last Stronghold', G.time.elapsed > 1 && G.time.day > 1 ? `Day ${G.time.day}. The walls remember you.` : 'Takamine still stands. Nine clan castles surround it. Take them back.', 4.5);
 };
 btnN.onclick = () => {
   clearSave();
@@ -148,6 +152,8 @@ function startGame(data: SaveData | null) {
   G.quests = new Quests();
   G.world = new World(scene);
   G.world.build();
+  G.forts = new Forts();
+  G.forts.build(data?.flags.forts);
   const refs = buildKeep();
   G.siege.heartRefs = refs;
   G.interact.add({
@@ -184,7 +190,7 @@ function startGame(data: SaveData | null) {
     G.quests.step = data.quest;
     for (const s of data.soldiers) {
       const so = new Soldier(s.kind, s.x, s.z, s.maxHp / (s.hp > 0 ? s.hp : 1) > 0 ? 1 : 1);
-      so.maxHp = s.maxHp; so.hp = s.hp; so.order = s.order;
+      so.maxHp = s.maxHp; so.hp = s.hp; so.order = s.order; so.postX = s.px ?? 0; so.postZ = s.pz ?? 0;
       G.soldiers.push(so);
     }
     assignSlots(); assignTowers();
@@ -207,6 +213,7 @@ function startGame(data: SaveData | null) {
   for (const id of G.flags.survivors) G.siege.addWorker(id);
   G.siege.applyOwnerVisuals();
   G.siege.spawnWorldGuards();
+  G.forts.garrisonAll();
   G.siege.lastT = G.time.t;
   G.ui.build();
   G.running = true;
@@ -222,7 +229,7 @@ function frame() {
   if (G.running) {
     const paused = G.ui.paused();
     if (!paused) step(raw);
-    if (G.titleMode) intro?.update(performance.now());
+    if (G.titleMode) { intro?.update(performance.now()); if (!paused) skirmish?.update(raw); }
     cine.uniforms.time.value = performance.now() / 1000;
     const hurt = G.player ? Math.max(0, 1 - G.player.hp / G.player.maxHp - 0.5) * 1.6 : 0;
     cine.uniforms.danger.value = Math.min(1, (G.sky?.dangerTint ?? 0) * 0.5 + hurt);
@@ -248,7 +255,13 @@ function step(raw: number) {
   }
 
   G.player.update(dt);
-  for (const e of G.enemies) e.update(dt);
+  const cx = G.titleMode ? camera.position.x : G.player.pos.x, cz = G.titleMode ? camera.position.z : G.player.pos.z;
+  for (const e of G.enemies) {
+    // idle castle garrisons far from the action sleep
+    const far = e.state === 'guard' && e.tag.startsWith('fort') && Math.hypot(e.pos.x - cx, e.pos.z - cz) > 110;
+    e.h.root.visible = !far;
+    if (!far) e.update(dt);
+  }
   for (let i = G.enemies.length - 1; i >= 0; i--) {
     const e = G.enemies[i];
     const far = Math.hypot(e.pos.x - G.player.pos.x, e.pos.z - G.player.pos.z);
@@ -262,6 +275,8 @@ function step(raw: number) {
   G.structures.update(dt);
   G.capture.update(dt);
   G.siege.update(dt);
+  G.forts.update(dt);
+  if (Math.floor(G.time.elapsed) % 3 === 0) G.forts.tidyRaids();
   G.quests.update();
   G.interact.update();
   G.build.update();

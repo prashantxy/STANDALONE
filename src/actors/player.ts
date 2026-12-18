@@ -10,16 +10,16 @@ export interface Swing { dmg: number; range: number; arc: number; dur: number; h
 export interface WeaponDef { key: WeaponKind; name: string; light: Swing; heavy: Swing; combo: number; ranged?: boolean }
 
 export const WEAPONS: WeaponDef[] = [
-  { key: 'sword', name: 'Longsword', combo: 3,
+  { key: 'sword', name: 'Katana', combo: 3,
     light: { dmg: 22, range: 2.7, arc: 110, dur: 0.5, hit: [0.2, 0.32], stam: 10, knock: 2, anims: ['slashR', 'slashL', 'overhead'] },
     heavy: { dmg: 52, range: 3.0, arc: 150, dur: 0.9, hit: [0.42, 0.56], stam: 24, knock: 6, anims: ['overhead'] } },
-  { key: 'axe', name: 'Bearded Axe', combo: 2,
+  { key: 'axe', name: 'Naginata', combo: 2,
     light: { dmg: 34, range: 2.9, arc: 120, dur: 0.72, hit: [0.32, 0.46], stam: 16, knock: 3.5, anims: ['slashR', 'overhead'] },
     heavy: { dmg: 88, range: 3.2, arc: 170, dur: 1.15, hit: [0.55, 0.7], stam: 32, knock: 9, anims: ['overhead'] } },
-  { key: 'spear', name: 'War Spear', combo: 2,
+  { key: 'spear', name: 'Yari', combo: 2,
     light: { dmg: 20, range: 4.0, arc: 40, dur: 0.48, hit: [0.19, 0.31], stam: 9, knock: 2, anims: ['thrust', 'thrust'] },
     heavy: { dmg: 48, range: 4.7, arc: 60, dur: 0.85, hit: [0.4, 0.55], stam: 22, knock: 7, anims: ['thrust'] } },
-  { key: 'bow', name: 'Hunting Bow', combo: 1, ranged: true,
+  { key: 'bow', name: 'Yumi', combo: 1, ranged: true,
     light: { dmg: 26, range: 60, arc: 0, dur: 0.35, hit: [0, 0], stam: 6, knock: 1, anims: ['bow'] },
     heavy: { dmg: 62, range: 80, arc: 0, dur: 0.35, hit: [0, 0], stam: 12, knock: 3, anims: ['bow'] } },
 ];
@@ -66,7 +66,7 @@ export class Player implements Unit {
   fallStartY = 0;
 
   constructor() {
-    this.h = new Humanoid({ armor: 0x6a6f76, cloth: 0x26303e, trim: 0x9c7a3a, helm: 'knight', cloak: true, cloakColor: 0x1e2a3c, shield: false });
+    this.h = new Humanoid({ armor: 0x161a26, cloth: 0x26304a, trim: 0xb08a3e, helm: 'kabuto', samurai: true, crest: 0xe0b450, cloak: true, cloakColor: 0x6e1712, shield: false });
     this.h.setWeapon('sword');
   }
   get alive() { return this.act !== 'dead'; }

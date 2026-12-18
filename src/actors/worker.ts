@@ -15,7 +15,7 @@ export class Worker {
   pathI = 0;
   busy = false;
   constructor(public name: string, x: number, z: number, look: number) {
-    this.h = new Humanoid({ armor: 0x4a4038, cloth: look, helm: 'hood', skin: 0x9a7b66 });
+    this.h = new Humanoid({ armor: 0x4a4038, cloth: look, helm: 'jingasa', skin: 0x9a7b66 });
     this.h.setWeapon(Math.random() < 0.5 ? 'torch' : 'none');
     this.pos.set(x, floorAt(x, z, 'player'), z);
     G.scene.add(this.h.root);

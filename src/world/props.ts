@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { G, ResKey, gain, RES_NAMES } from '../state';
 import { M } from './materials';
 import { MB, box, prism } from './builder';
-import { heightAt, slopeAt, roadDist, REGIONS, HALF } from './terrain';
+import { heightAt, slopeAt, roadDist, REGIONS, HALF, fortNear } from './terrain';
 import { fbm, noise2 } from '../core/noise';
 import { mulberry32, hash2, rand } from '../core/util';
 import { cellOf, CELL, ORIGIN, N } from '../nav';
@@ -180,7 +180,7 @@ export class World {
       if (r() > dens) continue;
       const h = heightAt(x, z);
       if (roadDist(x, z) < 6) continue;
-      if (Math.hypot(x, z) < 66) continue;
+      if (Math.hypot(x, z) < 66 || fortNear(x, z, 4)) continue;
       if (Math.hypot(x + 115, z - 70) < 26 || Math.hypot(x - 120, z - 125) < 30 || Math.hypot(x + 150, z + 35) < 22 || Math.hypot(x + 80, z + 95) < 22) continue;
       if (Math.hypot(x - 22, z + 150) < 14) continue;
       if (h > 46 || slopeAt(x, z) > 0.85) continue;
@@ -211,7 +211,7 @@ export class World {
     const shrubs: [number, number, number][] = [];
     for (let i = 0; i < 2600; i++) {
       const x = (r() - 0.5) * 400, z = (r() - 0.5) * 400;
-      if (Math.max(Math.abs(x), Math.abs(z)) < 32 || roadDist(x, z) < 3 || heightAt(x, z) > 44 || slopeAt(x, z) > 0.7) continue;
+      if (Math.max(Math.abs(x), Math.abs(z)) < 32 || fortNear(x, z) || roadDist(x, z) < 3 || heightAt(x, z) > 44 || slopeAt(x, z) > 0.7) continue;
       if (fbm(x * 0.03, z * 0.03 + 9, 2) < -0.05 && r() > 0.25) continue;
       shrubs.push([x, z, 0.4 + r() * 0.9]);
     }
@@ -256,7 +256,7 @@ export class World {
       const quarry = Math.hypot(x + 80, z + 95) < 34;
       const mountain = h > 30 || sl > 0.7;
       if (!quarry && !mountain && r() > 0.14) continue;
-      if (Math.hypot(x, z) < 64 || roadDist(x, z) < 5) continue;
+      if (Math.hypot(x, z) < 64 || roadDist(x, z) < 5 || fortNear(x, z, 3)) continue;
       if (Math.hypot(x + 115, z - 70) < 26 || Math.hypot(x - 120, z - 125) < 28) continue;
       list[i % 3].push([x, z, quarry ? 1 + r() * 2.4 : 0.6 + r() * 2.8]);
     }
@@ -264,7 +264,7 @@ export class World {
     for (let i = 0; i < 14; i++) {
       const a = r() * Math.PI * 2, d = 72 + r() * 40;
       const x = Math.cos(a) * d, z = Math.sin(a) * d;
-      if (roadDist(x, z) < 8) continue;
+      if (roadDist(x, z) < 8 || fortNear(x, z, 4)) continue;
       list[i % 3].push([x, z, 3 + r() * 3]);
     }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();

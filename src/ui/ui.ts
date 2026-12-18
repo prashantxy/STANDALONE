@@ -5,6 +5,7 @@ import { BUILD_ORDER, DEFS } from '../fortress/structures';
 import { SOLDIERS, SoldierKind, recruit, soldierCap, orderAll, Order } from '../actors/soldier';
 import { WEAPONS } from '../actors/player';
 import { REGIONS, HALF, heightAt, slopeAt, roadDist } from '../world/terrain';
+import { CLANS, type Clan } from '../game/forts';
 import { angleDiff } from '../core/util';
 import { save, clearSave } from '../game/save';
 
@@ -245,6 +246,15 @@ export class UI {
     }
     g.fillStyle = G.flags.owner === 'player' ? '#6fc6f0' : '#e0442a';
     g.fillRect(tx(-11), tz(-23), 22 * k, 14 * k);
+    // clan castles (always known: every lord knows where his rivals sit)
+    for (const f of G.forts.list) {
+      g.fillStyle = f.owner === 'player' ? '#efe9df' : CLANS[f.owner as Clan].color;
+      g.save(); g.translate(tx(f.x), tz(f.z)); g.rotate(-f.rot); g.fillRect(-16 * k, -16 * k, 32 * k, 32 * k); g.restore();
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.font = '500 11px "Inter Tight", system-ui, sans-serif'; g.textAlign = 'center';
+      g.fillText(f.name, tx(f.x) + 1, tz(f.z) + 22 * k + 9);
+      g.fillStyle = f.owner === 'player' ? '#efe9df' : CLANS[f.owner as Clan].color; g.fillText(f.name, tx(f.x), tz(f.z) + 22 * k + 8);
+      if (f.raidBy) { g.strokeStyle = '#ff3b2f'; g.lineWidth = 2; g.strokeRect(tx(f.x) - 20 * k, tz(f.z) - 20 * k, 40 * k, 40 * k); }
+    }
     // resources
     for (const n of G.world.nodes) if (seen(n.x, n.z) && n.obj.visible) { g.fillStyle = RES_COLORS[n.res]; g.beginPath(); g.arc(tx(n.x), tz(n.z), 3, 0, 7); g.fill(); }
     // labels
@@ -317,9 +327,19 @@ export class UI {
     st.textContent = status; st.className = `ft-status s-${status.split(' ')[0].toLowerCase()}`;
     const hours = Math.floor(((G.time.t + 0.25) % 1) * 24);
     const tod = isNight() ? 'Night' : G.time.t < 0.1 ? 'Dawn' : G.time.t > 0.46 ? 'Dusk' : 'Day';
-    let line = G.siege.active ? G.siege.phaseText() : G.flags.owner === 'enemy' ? 'The Hollow Banner holds the keep. Retake the Heartstone.' : (G.time.day >= 2 || G.flags.siegeTonight) ? (isNight() ? 'Quiet, for now' : 'The enemy will attack at nightfall') : 'No attack expected tonight';
+    let line = G.siege.active ? G.siege.phaseText() : G.flags.owner === 'enemy' ? 'The enemy holds the keep. Retake the Heartstone.' : (G.time.day >= 2 || G.flags.siegeTonight) ? (isNight() ? 'Quiet, for now' : 'The enemy will attack at nightfall') : 'No attack expected tonight';
     if (showHeart && G.flags.owner === 'player') line = heart.enemies > 0 ? `The Heartstone is being taken: ${heart.enemies} enemies at the dais` : line;
     if (showHeart && G.flags.owner === 'enemy' && heart.friends > 0) line = heart.enemies > 0 ? 'Clear the dais to retake the Heartstone' : 'Retaking the Heartstone...';
+    const cf = G.forts.at(p.pos.x, p.pos.z, 14);
+    if (cf) {
+      const ttl = els.fort.querySelector('.ft-title') as HTMLElement;
+      ttl.textContent = cf.name;
+      const own = cf.owner === 'player' ? 'YOURS' : CLANS[cf.owner as Clan].name.toUpperCase();
+      st.textContent = cf.contested ? 'CONTESTED' : own; st.className = `ft-status ${cf.owner === 'player' ? '' : 's-occupied'}`;
+      (els.fort.querySelector('.cap') as HTMLElement).style.display = 'block';
+      (els.fort.querySelector('.heart i') as HTMLElement).style.width = `${(cf.owner === 'player' ? cf.hold : 1 - cf.hold) * 100}%`;
+      line = cf.owner === 'player' ? (cf.enemies > 0 ? `${cf.enemies} raiders inside. Drive them out` : 'Held by your retainers') : cf.enemies > 0 ? `${cf.enemies} defenders left. Cut them down` : cf.friends > 0 ? 'Taking the castle. Hold the courtyard' : 'Enter the courtyard to take it';
+    } else (els.fort.querySelector('.ft-title') as HTMLElement).textContent = 'Takamine';
     (els.fort.querySelector('.ft-time') as HTMLElement).textContent = `Day ${G.time.day} · ${tod} ${String(hours).padStart(2, '0')}:00 · ${G.sky.weather}  —  ${line}`;
     // army
     const alive = G.soldiers.filter((s) => !s.dead);
@@ -388,14 +408,15 @@ export class UI {
     const p = G.player.pos;
     const bear = (x: number, z: number) => Math.atan2(x - p.x, -(z - p.z));
     if (Math.hypot(p.x, p.z) > 30) add(bear(0, 0), '<i class="fortico"></i>', 'cm');
+    for (const f of G.forts.list) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d > 18 && d < 190) add(bear(f.x, f.z), `<i class="castico" style="background:${f.owner === 'player' ? '#efe9df' : CLANS[f.owner as Clan].color}"></i>`, 'cm'); }
     if (tgt) add(bear(tgt[0], tgt[1]), '<i class="objico"></i>', 'cm');
     if (G.siege.active) for (const e of G.enemies) if (e.alive && e.siegeId === G.siege.id && Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 70) { add(bear(e.pos.x, e.pos.z), '<i class="foeico"></i>', 'cm'); }
     strip.innerHTML = items.join('');
   }
 }
 
-const ORDER_LABEL: Record<Order, string> = { gate: 'Hold the gate', keep: 'Guard the Heartstone', walls: 'Archers to the towers', follow: 'Follow me', camp: 'Hold the camp' };
-const ORDER_TEXT: Record<Order, string> = { gate: 'Soldiers hold the gate', keep: 'Soldiers fall back to the Heartstone', walls: 'Archers man the towers', follow: 'Soldiers follow you', camp: 'Soldiers hold the camp' };
+const ORDER_LABEL: Record<Order, string> = { gate: 'Hold the gate', keep: 'Guard the Heartstone', walls: 'Archers to the towers', follow: 'Follow me', camp: 'Hold the camp', post: 'Hold a castle' };
+const ORDER_TEXT: Record<Order, string> = { gate: 'Soldiers hold the gate', keep: 'Soldiers fall back to the Heartstone', walls: 'Archers man the towers', follow: 'Soldiers follow you', camp: 'Soldiers hold the camp', post: 'Soldiers hold the castle' };
 
 const HELP = `<div class="help">
 <div><kbd>W A S D</kbd> move <kbd>Shift</kbd> sprint <kbd>V</kbd> walk toggle <kbd>Space</kbd> jump <kbd>C</kbd> dodge roll</div>

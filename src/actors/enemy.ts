@@ -6,6 +6,7 @@ import { floorAt, moveXZ, idxOf, cellX, cellZ, lineClear, astar, CELL, unstick }
 import { Structure } from '../fortress/structures';
 import { dampAngle, rand, yawTo, clamp } from '../core/util';
 import type { Unit } from './projectiles';
+import { M, CLAN_COLORS, ClanKey } from '../world/materials';
 
 export type EKind = 'raider' | 'shield' | 'brute' | 'archer' | 'climber';
 export interface EDef {
@@ -14,16 +15,16 @@ export interface EDef {
 }
 const RED = 0xff3b1f;
 export const ETYPES: Record<EKind, EDef> = {
-  raider: { name: 'Hollow Raider', hp: 60, speed: 3.7, dmg: 12, range: 2.1, windup: 0.6, recover: 0.4, cd: 1.3, structDmg: 9, aggro: 13, weapon: 'cleaver', anims: ['slashR', 'slashL'], gold: [2, 5], knockRes: 1,
-    look: { armor: 0x2f2a28, cloth: 0x3a1512, helm: 'horned', eyes: RED, cloak: true, cloakColor: 0x2a0e0c } },
-  shield: { name: 'Shield Bearer', hp: 115, speed: 3.0, dmg: 10, range: 2.0, windup: 0.7, recover: 0.4, cd: 1.6, structDmg: 8, aggro: 12, weapon: 'cleaver', anims: ['thrust'], gold: [4, 7], knockRes: 0.5,
-    look: { armor: 0x3b3633, cloth: 0x2a1614, helm: 'spiked', eyes: RED, shield: true, bulk: 1.1 } },
-  brute: { name: 'Gate-Breaker', hp: 240, speed: 2.6, dmg: 28, range: 2.7, windup: 1.05, recover: 0.6, cd: 2.0, structDmg: 70, aggro: 5, weapon: 'maul', anims: ['overhead'], gold: [10, 18], knockRes: 0.2,
-    look: { armor: 0x262321, cloth: 0x4a1a14, helm: 'skull', eyes: RED, scale: 1.38, bulk: 1.3 } },
-  archer: { name: 'Hollow Archer', hp: 45, speed: 3.5, dmg: 10, range: 24, windup: 1.0, recover: 0.5, cd: 2.2, structDmg: 4, aggro: 26, weapon: 'bow', anims: ['bow'], gold: [3, 6], knockRes: 1,
-    look: { armor: 0x2c2724, cloth: 0x33140f, helm: 'hood', eyes: RED } },
-  climber: { name: 'Wall-Crawler', hp: 52, speed: 4.5, dmg: 11, range: 2.0, windup: 0.45, recover: 0.35, cd: 1.0, structDmg: 5, aggro: 12, weapon: 'dagger', anims: ['slashR', 'slashL'], gold: [3, 6], knockRes: 1.2,
-    look: { armor: 0x1e1c1a, cloth: 0x261210, helm: 'bare', eyes: 0xffaa22, bulk: 0.85 } },
+  raider: { name: 'Ashigaru', hp: 60, speed: 3.7, dmg: 12, range: 2.1, windup: 0.6, recover: 0.4, cd: 1.3, structDmg: 9, aggro: 13, weapon: 'cleaver', anims: ['slashR', 'slashL'], gold: [2, 5], knockRes: 1,
+    look: { armor: 0x2f2a28, cloth: 0x3a1512, helm: 'jingasa', samurai: true } },
+  shield: { name: 'Yari Guard', hp: 115, speed: 3.0, dmg: 12, range: 3.2, windup: 0.7, recover: 0.4, cd: 1.6, structDmg: 8, aggro: 12, weapon: 'spear', anims: ['thrust'], gold: [4, 7], knockRes: 0.5,
+    look: { armor: 0x3b3633, cloth: 0x2a1614, helm: 'kabuto', samurai: true, shield: true, bulk: 1.1, crest: 0x9a9a9a } },
+  brute: { name: 'Oni Samurai', hp: 240, speed: 2.6, dmg: 28, range: 2.7, windup: 1.05, recover: 0.6, cd: 2.0, structDmg: 70, aggro: 5, weapon: 'maul', anims: ['overhead'], gold: [10, 18], knockRes: 0.2,
+    look: { armor: 0x262321, cloth: 0x4a1a14, helm: 'oni', samurai: true, eyes: RED, scale: 1.38, bulk: 1.3 } },
+  archer: { name: 'Yumi Archer', hp: 45, speed: 3.5, dmg: 10, range: 24, windup: 1.0, recover: 0.5, cd: 2.2, structDmg: 4, aggro: 26, weapon: 'bow', anims: ['bow'], gold: [3, 6], knockRes: 1,
+    look: { armor: 0x2c2724, cloth: 0x33140f, helm: 'jingasa' } },
+  climber: { name: 'Shinobi', hp: 52, speed: 4.5, dmg: 11, range: 2.0, windup: 0.45, recover: 0.35, cd: 1.0, structDmg: 5, aggro: 12, weapon: 'dagger', anims: ['slashR', 'slashL'], gold: [3, 6], knockRes: 1.2,
+    look: { armor: 0x141418, cloth: 0x16161c, helm: 'shinobi', bulk: 0.85 } },
 };
 
 export type EState = 'march' | 'engage' | 'breach' | 'climb' | 'retreat' | 'guard' | 'patrol' | 'dead';
@@ -77,11 +78,17 @@ export class Enemy implements Unit {
   animIdx = 0;
   removed = false;
   tag = '';
+  /** Walk speed multiplier when guarding or patrolling. */
+  pace = 0.6;
+  /** Patrol route is walked once, then the last point is held. */
+  patrolOnce = false;
 
-  constructor(public kind: EKind, x: number, z: number, state: EState = 'march') {
+  constructor(public kind: EKind, x: number, z: number, state: EState = 'march', public clan: Exclude<ClanKey, 'player'> = 'kurenai') {
     this.def = ETYPES[kind];
     this.hp = this.def.hp * (1 + Math.max(0, G.flags.sieges - 1) * 0.08);
-    this.h = new Humanoid(this.def.look);
+    const cc = CLAN_COLORS[clan];
+    const look = { ...this.def.look, armor: kind === 'climber' ? this.def.look.armor : cc.armor, cloth: kind === 'climber' ? this.def.look.cloth : cc.cloth, sashimono: kind === 'climber' ? undefined : M.clanBanner[clan] };
+    this.h = new Humanoid(look);
     this.h.setWeapon(this.def.weapon, true);
     const sc = this.def.look.scale ?? 1;
     this.radius = 0.45 * sc;
@@ -362,15 +369,18 @@ export class Enemy implements Unit {
   private doGuard(dt: number) {
     if (this.stationed) { this.yaw += dt * 0.2; return 0; }
     const d = Math.hypot(this.homeX - this.pos.x, this.homeZ - this.pos.z);
-    if (d > 1.5) return this.pathTo(this.homeX, this.homeZ, this.def.speed * 0.6, dt);
+    if (d > 1.5) return this.pathTo(this.homeX, this.homeZ, this.def.speed * this.pace, dt);
     return 0;
   }
 
   private doPatrol(dt: number) {
     if (!this.waypoints.length) return 0;
     const [x, z] = this.waypoints[this.wp];
-    if (Math.hypot(x - this.pos.x, z - this.pos.z) < 3) { this.wp = (this.wp + 1) % this.waypoints.length; this.path = null; }
-    return this.pathTo(x, z, this.def.speed * 0.55, dt);
+    if (Math.hypot(x - this.pos.x, z - this.pos.z) < 3) {
+      if (this.patrolOnce && this.wp === this.waypoints.length - 1) { this.setGuard(x + (Math.random() - 0.5) * 8, z + (Math.random() - 0.5) * 8); return 0; }
+      this.wp = (this.wp + 1) % this.waypoints.length; this.path = null;
+    }
+    return this.pathTo(x, z, this.def.speed * this.pace, dt);
   }
 
   private beginAttack() {
@@ -471,7 +481,7 @@ export class Enemy implements Unit {
   dispose() { G.scene.remove(this.h.root); }
 }
 
-export function spawnEnemy(kind: EKind, x: number, z: number, state: EState = 'march') {
+export function spawnEnemy(kind: EKind, x: number, z: number, state: EState = 'march', clan?: Exclude<ClanKey, 'player'>) {
   // find solid ground
   let px = x, pz = z;
   for (let r = 0; r < 12; r += 1) {
@@ -480,7 +490,7 @@ export function spawnEnemy(kind: EKind, x: number, z: number, state: EState = 'm
     const k = idxOf(tx, tz);
     if (k >= 0 && !G.nav.block[k] && G.nav.sid[k] < 0) { px = tx; pz = tz; break; }
   }
-  const e = new Enemy(kind, px, pz, state);
+  const e = new Enemy(kind, px, pz, state, clan ?? G.siege?.clan ?? 'kurenai');
   G.enemies.push(e);
   return e;
 }

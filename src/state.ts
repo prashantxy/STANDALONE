@@ -40,6 +40,7 @@ export interface Flags {
   armorTier: number;
   bowUnlocked: boolean;
   siegeTonight: boolean;
+  forts?: string[];
 }
 
 export interface Game {
@@ -73,6 +74,7 @@ export interface Game {
   hitstop: number;
   running: boolean;
   titleMode?: boolean;
+  forts: import('./game/forts').Forts;
 }
 
 export const G = {} as Game;

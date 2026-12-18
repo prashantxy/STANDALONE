@@ -1,19 +1,20 @@
 import * as THREE from 'three';
 import { fbm, noise2 } from '../core/noise';
 import { clamp, lerp, smooth } from '../core/util';
+import type { ClanKey } from './materials';
 
 /** World spans -HALF..HALF on X and Z. */
 export const HALF = 221;
 
 export interface Region { id: string; name: string; sub: string; x: number; z: number; r: number }
 export const REGIONS: Region[] = [
-  { id: 'fortress', name: 'The Last Stronghold', sub: 'What remains of the old crown', x: 0, z: 0, r: 42 },
-  { id: 'village', name: 'Ashford', sub: 'A village left to the crows', x: -115, z: 70, r: 34 },
-  { id: 'forest', name: 'The Blackpine Wood', sub: 'Timber, and whatever hunts in it', x: 105, z: -25, r: 52 },
-  { id: 'camp', name: 'Hollow Banner Warcamp', sub: 'Closer than anyone admitted', x: 120, z: 125, r: 30 },
-  { id: 'quarry', name: 'Greyfall Quarry', sub: 'Stone for the walls. Iron in the deep cuts', x: -80, z: -95, r: 30 },
-  { id: 'ruins', name: 'The Sunken Ruins', sub: 'Older than the Stronghold itself', x: -150, z: -35, r: 28 },
-  { id: 'pass', name: 'Wolfjaw Pass', sub: 'The only road through the northern range', x: 22, z: -150, r: 28 },
+  { id: 'fortress', name: 'Takamine, the Last Stronghold', sub: 'Your clan\'s last castle', x: 0, z: 0, r: 42 },
+  { id: 'village', name: 'Kiriyama Village', sub: 'Burned out, emptied, waiting', x: -115, z: 70, r: 34 },
+  { id: 'forest', name: 'The Cedar Wood', sub: 'Timber, and whatever hunts in it', x: 105, z: -25, r: 52 },
+  { id: 'camp', name: 'Kurenai War Camp', sub: 'Closer than anyone admitted', x: 120, z: 125, r: 30 },
+  { id: 'quarry', name: 'Ishiba Quarry', sub: 'Stone for the walls. Iron in the deep cuts', x: -80, z: -95, r: 30 },
+  { id: 'ruins', name: 'The Old Shrine', sub: 'Older than any castle in the valley', x: -150, z: -35, r: 28 },
+  { id: 'pass', name: 'Okami Pass', sub: 'The only road through the northern range', x: 22, z: -150, r: 28 },
 ];
 
 export const ROAD_LINES: [number, number][][] = [
@@ -24,6 +25,31 @@ export const ROAD_LINES: [number, number][][] = [
   [[0, 34], [-38, 36], [-46, -20], [-62, -62], [-80, -95]],
   [[-80, -95], [-30, -118], [16, -138], [22, -200]],
 ];
+export interface FortSite { id: number; name: string; clan: ClanKey; x: number; z: number; tier: number; ax: number; az: number; rot: number; gx: number; gz: number }
+/** Nine rival castles. Each faces its gate toward the road anchor (ax, az). */
+const SITES: [string, ClanKey, number, number, number, number, number][] = [
+  ['Akagane Castle', 'kurenai', 142, 50, 1, 70, 20],
+  ['Hiyama Castle', 'kurenai', 40, 152, 2, 70, 95],
+  ['Tsurugi Castle', 'kurenai', 150, -62, 3, 100, -20],
+  ['Aobayama Castle', 'aoba', -60, 146, 1, -60, 62],
+  ['Kirigaoka Castle', 'aoba', -152, 118, 2, -115, 70],
+  ['Shiranami Castle', 'aoba', -162, 14, 3, -140, 30],
+  ['Yamigawa Castle', 'kageyama', -30, -84, 1, -62, -62],
+  ['Tsukiyomi Castle', 'kageyama', 92, -108, 2, 100, -20],
+  ['Kurokage Castle', 'kageyama', -150, -112, 3, -80, -95],
+];
+export const FORT_HALF = 16;
+export const FORT_SITES: FortSite[] = SITES.map(([name, clan, x, z, tier, ax, az], i) => {
+  const dx = ax - x, dz = az - z, l = Math.hypot(dx, dz);
+  return { id: i + 1, name, clan, x, z, tier, ax, az, rot: Math.atan2(dx, dz), gx: x + (dx / l) * (FORT_HALF + 5), gz: z + (dz / l) * (FORT_HALF + 5) };
+});
+for (const f of FORT_SITES) ROAD_LINES.push([[f.ax, f.az], [f.gx, f.gz], [f.x, f.z]]);
+/** Inside (or near) a rival castle's footprint. */
+export function fortNear(x: number, z: number, pad = 0) {
+  for (const f of FORT_SITES) if (Math.hypot(x - f.x, z - f.z) < FORT_HALF * 1.45 + pad) return f;
+  return null;
+}
+
 const SEGS: number[][] = [];
 for (const line of ROAD_LINES) for (let i = 0; i < line.length - 1; i++) SEGS.push([...line[i], ...line[i + 1]]);
 
@@ -71,6 +97,8 @@ export function computeHeight(x: number, z: number) {
   h = plateau(h, x, z, -115, 70, 20, 42, lowH(-115, 70));
   h = plateau(h, x, z, 120, 125, 18, 38, lowH(120, 125));
   h = plateau(h, x, z, -150, -35, 14, 34, lowH(-150, -35) - 1.2);
+  // Rival castles sit on their own mounds.
+  for (const f of FORT_SITES) h = plateau(h, x, z, f.x, f.z, 25, 44, lowH(f.x, f.z) + 2.5);
   // The stronghold sits on a raised mound.
   h = plateau(h, x, z, 0, 0, 40, 66, FORT_H);
   return h;

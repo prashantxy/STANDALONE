@@ -1,3 +1,4 @@
+import { CLANS, type Clan } from './forts';
 import { G, RES_KEYS } from '../state';
 import { Enemy, EKind, spawnEnemy } from '../actors/enemy';
 import { Worker } from '../actors/worker';
@@ -27,6 +28,8 @@ export class Siege {
   lastT = 0;
   patrolT = 60;
   heartRefs: { heart: THREE.Mesh; heartLight: THREE.PointLight } | null = null;
+  /** Clan leading the current siege (the strongest one). */
+  clan: Clan = 'kurenai';
 
   phaseText() {
     if (!this.active) return '';
@@ -60,11 +63,12 @@ export class Siege {
       { name: 'The Rams', dir: dirs[1], units: [['brute', 1 + Math.floor(n / 2)], ['raider', 3 + n], ['archer', 2 + n]] },
       { name: 'The Crawlers', dir: dirs[2], units: [['climber', 3 + n], ['raider', 2 + n], ['archer', 1 + n], ['brute', Math.floor(n / 2)]] },
     ];
+    this.clan = G.forts.strongest();
     this.id++;
     this.active = true;
     this.phase = -1;
     G.audio.battle = 1;
-    G.ui.cinematic(`The ${['first', 'second', 'third', 'fourth', 'fifth'][n - 1] ?? `${n}th`} siege`, early ? 'You sounded the horn. They answered.' : 'Horns in the dark. They are coming.', 3.2);
+    G.ui.cinematic(`The ${['first', 'second', 'third', 'fourth', 'fifth'][n - 1] ?? `${n}th`} siege`, `${CLANS[this.clan].name} banners in the dark. ${early ? 'You sounded the horn. They answered.' : 'They are coming.'}`, 3.2);
     this.nextPhase();
   }
 
@@ -261,7 +265,7 @@ export class Siege {
     const have = (tag: string) => G.enemies.filter((e) => e.alive && e.tag === tag).length;
     if (have('camp') < 3) {
       const posts: [EKind, number, number][] = [['raider', 112, 116], ['raider', 128, 118], ['shield', 118, 110], ['archer', 104, 128], ['archer', 134, 132], ['raider', 122, 136], ['brute', 126, 124]];
-      for (const [k, x, z] of posts.slice(0, G.time.day >= 3 ? 7 : 6)) { const e = spawnEnemy(k, x, z, 'guard'); e.setGuard(x, z); e.tag = 'camp'; }
+      for (const [k, x, z] of posts.slice(0, G.time.day >= 3 ? 7 : 6)) { const e = spawnEnemy(k, x, z, 'guard', 'kurenai'); e.setGuard(x, z); e.tag = 'camp'; }
     }
     if (!G.flags.artefact && have('ruins') === 0) {
       for (const [k, x, z] of [['climber', -144, -30], ['climber', -156, -40], ['raider', -150, -26]] as [EKind, number, number][]) { const e = spawnEnemy(k, x, z, 'guard'); e.setGuard(x, z); e.tag = 'ruins'; }

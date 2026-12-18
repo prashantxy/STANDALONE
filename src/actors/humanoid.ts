@@ -7,7 +7,9 @@ export type WeaponKind = 'sword' | 'axe' | 'spear' | 'bow' | 'cleaver' | 'maul' 
 
 export interface Look {
   armor: number; cloth: number; skin?: number; trim?: number;
-  helm: 'knight' | 'horned' | 'hood' | 'spiked' | 'bare' | 'skull';
+  helm: 'knight' | 'horned' | 'hood' | 'spiked' | 'bare' | 'skull' | 'kabuto' | 'jingasa' | 'shinobi' | 'oni';
+  /** Layered lamellar plates: sode on the shoulders, kusazuri skirt. */
+  samurai?: boolean; crest?: number; mask?: boolean; sashimono?: THREE.Material;
   eyes?: number; scale?: number; bulk?: number; shield?: boolean; cloak?: boolean; cloakColor?: number;
 }
 
@@ -22,44 +24,46 @@ export function makeWeapon(kind: WeaponKind, glowMat?: THREE.MeshStandardMateria
   const mb = new MB();
   const blade = glowMat ?? M.steel;
   switch (kind) {
-    case 'sword':
-      mb.add(M.woodDark, new THREE.CylinderGeometry(0.028, 0.028, 0.22, 6), 0, 0, 0);
-      mb.add(M.gold, box(0.3, 0.045, 0.06), 0, 0.12, 0);
-      mb.add(blade, box(0.075, 0.92, 0.018), 0, 0.6, 0);
-      mb.add(blade, new THREE.ConeGeometry(0.053, 0.14, 4), 0, 1.13, 0, 0, Math.PI / 4, 0, 1, 1, 0.35);
-      mb.add(M.gold, new THREE.SphereGeometry(0.04, 6, 5), 0, -0.13, 0);
-      break;
-    case 'axe':
-      mb.add(M.wood, new THREE.CylinderGeometry(0.032, 0.036, 1.4, 6), 0, 0.45, 0);
-      mb.add(blade, box(0.42, 0.3, 0.035), 0.2, 1.0, 0);
-      mb.add(blade, box(0.12, 0.16, 0.05), -0.07, 1.0, 0);
-      mb.add(M.iron, box(0.09, 0.12, 0.08), 0, 1.0, 0);
-      break;
-    case 'spear':
-      mb.add(M.wood, new THREE.CylinderGeometry(0.026, 0.03, 2.3, 6), 0, 0.5, 0);
-      mb.add(blade, new THREE.ConeGeometry(0.06, 0.4, 4), 0, 1.85, 0, 0, Math.PI / 4, 0, 1, 1, 0.3);
-      mb.add(M.iron, new THREE.CylinderGeometry(0.035, 0.035, 0.1, 6), 0, 1.62, 0);
-      mb.add(M.banner, box(0.03, 0.25, 0.14), 0, 1.5, 0.08);
-      break;
-    case 'bow': {
-      const g = new THREE.TorusGeometry(0.62, 0.022, 5, 18, Math.PI * 0.9);
-      mb.add(M.woodDark, g, 0, 0, 0.05, 0, 0, Math.PI * 0.55);
-      mb.add(M.rope, box(0.006, 1.2, 0.006), 0.18, 0.02, 0.05, 0, 0, 0);
+    case 'sword': { // katana: long tsuka with wrap, round tsuba, curved blade
+      mb.add(M.cloth, new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), 0, 0, 0);
+      for (let i = 0; i < 4; i++) mb.add(M.gold, new THREE.TorusGeometry(0.031, 0.006, 4, 8), 0, -0.1 + i * 0.065, 0, Math.PI / 2, 0, 0);
+      mb.add(M.iron, new THREE.CylinderGeometry(0.075, 0.075, 0.018, 10), 0, 0.16, 0);
+      for (let i = 0; i < 8; i++) { const t = i / 8, y = 0.2 + t * 0.92; mb.add(blade, box(0.038 - t * 0.008, 0.125, 0.012), 0.012 + t * t * 0.09, y + 0.06, 0, 0, 0, -0.08 - t * 0.1); }
+      mb.add(blade, new THREE.ConeGeometry(0.02, 0.12, 4), 0.1, 1.18, 0, 0, Math.PI / 4, -0.35, 1, 1, 0.35);
       break;
     }
-    case 'cleaver':
-      mb.add(M.woodDark, new THREE.CylinderGeometry(0.03, 0.03, 0.25, 6), 0, 0, 0);
-      mb.add(blade === M.steel ? M.darkSteel : blade, box(0.14, 0.75, 0.025), 0.03, 0.5, 0);
-      mb.add(blade === M.steel ? M.darkSteel : blade, box(0.2, 0.2, 0.025), 0.06, 0.82, 0);
+    case 'axe': // naginata: long haft, curved blade
+      mb.add(M.lacquer, new THREE.CylinderGeometry(0.026, 0.03, 1.9, 6), 0, 0.55, 0);
+      mb.add(M.iron, new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), 0, 1.5, 0);
+      for (let i = 0; i < 6; i++) { const t = i / 6; mb.add(blade, box(0.06 - t * 0.02, 0.1, 0.014), 0.015 + t * t * 0.1, 1.56 + t * 0.55, 0, 0, 0, -0.12 - t * 0.2); }
       break;
-    case 'maul':
-      mb.add(M.woodDark, new THREE.CylinderGeometry(0.04, 0.045, 1.5, 6), 0, 0.5, 0);
-      mb.add(blade === M.steel ? M.darkSteel : blade, box(0.36, 0.3, 0.3), 0, 1.25, 0);
-      mb.add(M.iron, new THREE.ConeGeometry(0.06, 0.18, 4), 0, 1.25, 0.22, Math.PI / 2, 0, 0);
+    case 'spear': // yari: straight blade, lacquered shaft, red tassel
+      mb.add(M.lacquer, new THREE.CylinderGeometry(0.024, 0.028, 2.4, 6), 0, 0.55, 0);
+      mb.add(blade, new THREE.ConeGeometry(0.035, 0.44, 3), 0, 1.97, 0, 0, 0, 0, 1, 1, 0.5);
+      mb.add(M.iron, new THREE.CylinderGeometry(0.032, 0.032, 0.12, 6), 0, 1.72, 0);
+      mb.add(M.clanBanner.kurenai, new THREE.ConeGeometry(0.07, 0.16, 7), 0, 1.62, 0);
       break;
-    case 'dagger':
-      mb.add(M.woodDark, new THREE.CylinderGeometry(0.025, 0.025, 0.16, 6), 0, 0, 0);
-      mb.add(blade === M.steel ? M.darkSteel : blade, box(0.05, 0.42, 0.015), 0, 0.29, 0);
+    case 'bow': { // yumi: tall, asymmetric, grip below centre
+      const g = new THREE.TorusGeometry(1.0, 0.018, 4, 22, Math.PI * 0.6);
+      mb.add(M.kuro, g, -0.62, 0.32, 0.05, 0, 0, -Math.PI * 0.3);
+      mb.add(M.rope, box(0.005, 1.62, 0.005), 0.12, 0.32, 0.05);
+      mb.add(M.cloth, new THREE.CylinderGeometry(0.03, 0.03, 0.14, 6), 0.36, 0, 0.05);
+      break;
+    }
+    case 'cleaver': // uchigatana with black lacquer
+      mb.add(M.kuro, new THREE.CylinderGeometry(0.028, 0.028, 0.24, 6), 0, 0, 0);
+      mb.add(M.iron, new THREE.CylinderGeometry(0.06, 0.06, 0.016, 8), 0, 0.13, 0);
+      for (let i = 0; i < 6; i++) { const t = i / 6; mb.add(blade === M.steel ? M.darkSteel : blade, box(0.034, 0.13, 0.011), t * t * 0.07, 0.2 + t * 0.72, 0, 0, 0, -0.1 - t * 0.1); }
+      break;
+    case 'maul': // kanabo: iron-studded war club
+      mb.add(M.kuro, new THREE.CylinderGeometry(0.035, 0.03, 0.5, 6), 0, 0.1, 0);
+      mb.add(M.kuro, new THREE.CylinderGeometry(0.11, 0.06, 1.1, 8), 0, 0.85, 0);
+      for (let i = 0; i < 18; i++) { const a = i * 2.4, y = 0.5 + (i % 6) * 0.13; mb.add(M.iron, new THREE.ConeGeometry(0.02, 0.06, 4), Math.cos(a) * 0.1, y, Math.sin(a) * 0.1, Math.sin(a) * 1.57, 0, -Math.cos(a) * 1.57); }
+      break;
+    case 'dagger': // tanto / kunai
+      mb.add(M.cloth, new THREE.CylinderGeometry(0.022, 0.022, 0.15, 6), 0, 0, 0);
+      mb.add(M.iron, new THREE.TorusGeometry(0.03, 0.007, 4, 8), 0, -0.1, 0);
+      mb.add(blade === M.steel ? M.darkSteel : blade, new THREE.ConeGeometry(0.03, 0.38, 4), 0, 0.27, 0, 0, Math.PI / 4, 0, 1, 1, 0.3);
       break;
     case 'torch':
       mb.add(M.woodDark, new THREE.CylinderGeometry(0.03, 0.035, 0.6, 6), 0, 0.15, 0);
@@ -131,8 +135,25 @@ export class Humanoid {
       mb.add(trim, box(0.48 * bulk, 0.08, 0.32 * bulk), 0, 0.12, 0);
       mb.add(cloth, box(0.36 * bulk, 0.5, 0.03), 0, -0.05, 0.16 * bulk);
       for (const sx of [-1, 1]) mb.add(armor, new THREE.SphereGeometry(0.13 * bulk, 7, 5, 0, Math.PI * 2, 0, Math.PI / 2), sx * 0.27 * bulk, 0.6, 0, 0, 0, sx * -0.35);
+      if (look.samurai) {
+        // lamellar dō: horizontal lacing lines
+        for (let k = 0; k < 5; k++) mb.add(trim, box(0.47 * bulk, 0.012, 0.31 * bulk), 0, 0.26 + k * 0.075, 0.012);
+        // kusazuri: skirt of plates
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          mb.add(armor, box(0.17 * bulk, 0.3, 0.025), Math.sin(a) * 0.22 * bulk, -0.03, Math.cos(a) * 0.17 * bulk, -0.18 * Math.cos(a), a, 0.18 * Math.sin(a) * 0);
+        }
+      }
       this.torso.add(mb.build());
       this.torso.position.y = 0.95;
+      if (look.sashimono) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 5), M.kuro);
+        pole.position.set(0, 0.85, -0.22 * bulk);
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.68), look.sashimono);
+        flag.position.set(0.17, 0.26, 0); flag.rotation.y = Math.PI / 2 * 0;
+        pole.add(flag);
+        this.torso.add(pole);
+      }
       this.body.add(this.torso);
     }
     // head + helmet
@@ -163,6 +184,35 @@ export class Humanoid {
           mb.add(mat(0xc9bfa8, 0.7, 0), new THREE.SphereGeometry(0.135, 8, 7), 0, 0.13, 0.01);
           mb.add(cloth, new THREE.SphereGeometry(0.17, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 0.12, -0.03);
           break;
+        case 'kabuto': {
+          mb.add(armor, new THREE.SphereGeometry(0.155, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.52), 0, 0.15, 0);
+          for (let i = 0; i < 8; i++) { const a = i * 0.785; mb.add(trim, box(0.012, 0.012, 0.15), Math.sin(a) * 0.11, 0.22, Math.cos(a) * 0.11, 0.9 * Math.cos(a), a, 0); }
+          // shikoro: three flared lames at the back and sides
+          for (let k = 0; k < 3; k++) mb.add(armor, new THREE.CylinderGeometry(0.17 + k * 0.035, 0.2 + k * 0.04, 0.06, 12, 1, true, Math.PI * 0.75, Math.PI * 1.5), 0, 0.12 - k * 0.055, -0.005);
+          for (const sx of [-1, 1]) mb.add(armor, box(0.06, 0.08, 0.012), sx * 0.15, 0.17, 0.09, 0, sx * 0.9, 0); // fukigaeshi
+          const crest = mat(look.crest ?? 0xd4a64a, 0.3, 0.9);
+          for (const sx of [-1, 1]) mb.add(crest, box(0.02, 0.22, 0.012), sx * 0.07, 0.32, 0.15, 0, 0, sx * -0.55); // kuwagata horns
+          mb.add(crest, new THREE.CylinderGeometry(0.03, 0.03, 0.01, 8), 0, 0.22, 0.155, Math.PI / 2, 0, 0);
+          if (look.mask !== false) { mb.add(dark, box(0.16, 0.07, 0.03), 0, 0.06, 0.12); mb.add(mat(0x9b2a1c, 0.5, 0.3), box(0.06, 0.02, 0.02), 0, 0.09, 0.136); }
+          break;
+        }
+        case 'jingasa':
+          mb.add(mat(0x1d1a18, 0.45, 0.2), new THREE.ConeGeometry(0.3, 0.13, 14), 0, 0.29, 0);
+          mb.add(trim, new THREE.CylinderGeometry(0.035, 0.035, 0.01, 8), 0, 0.33, 0.12, -0.85, 0, 0);
+          mb.add(cloth, box(0.24, 0.07, 0.26), 0, 0.17, 0);
+          break;
+        case 'shinobi':
+          mb.add(mat(0x121216, 1, 0), new THREE.SphereGeometry(0.15, 9, 7), 0, 0.13, -0.005);
+          mb.add(mat(0x121216, 1, 0), box(0.2, 0.08, 0.06), 0, 0.08, 0.1);
+          mb.add(skin, box(0.18, 0.04, 0.03), 0, 0.15, 0.125);
+          mb.add(mat(0x121216, 1, 0), box(0.04, 0.03, 0.22), 0, 0.2, -0.18, 0.5, 0, 0);
+          break;
+        case 'oni':
+          mb.add(armor, new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 0.15, 0);
+          mb.add(mat(0x8a1d14, 0.45, 0.1), box(0.2, 0.15, 0.04), 0, 0.09, 0.12);
+          for (const sx of [-1, 1]) { mb.add(mat(0xe8dcc0, 0.5, 0), new THREE.ConeGeometry(0.03, 0.22, 6), sx * 0.09, 0.33, 0.04, 0.2, 0, sx * -0.35); mb.add(mat(0xf0e8d0, 0.4, 0), new THREE.ConeGeometry(0.012, 0.05, 4), sx * 0.04, 0.03, 0.145, Math.PI, 0, 0); }
+          for (let k = 0; k < 3; k++) mb.add(armor, new THREE.CylinderGeometry(0.18 + k * 0.035, 0.21 + k * 0.04, 0.06, 12, 1, true, Math.PI * 0.75, Math.PI * 1.5), 0, 0.12 - k * 0.055, 0);
+          break;
         case 'bare':
           mb.add(mat(0x2a221c, 1, 0), new THREE.SphereGeometry(0.125, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 0.13, -0.01);
           break;
@@ -184,6 +234,7 @@ export class Humanoid {
       const mb = new MB();
       mb.add(cloth, new THREE.CapsuleGeometry(0.075 * bulk, 0.42, 3, 6), 0, -0.28, 0);
       mb.add(armor, box(0.15 * bulk, 0.22, 0.15 * bulk), 0, -0.47, 0);
+      if (look.samurai) for (let k = 0; k < 3; k++) mb.add(armor, box(0.24 * bulk, 0.075, 0.2 * bulk), sx * 0.04, -0.02 - k * 0.08, 0, 0, 0, sx * 0.22);
       arm.add(mb.build());
       arm.position.set(sx * 0.31 * bulk, 0.6, 0);
       this.torso.add(arm);

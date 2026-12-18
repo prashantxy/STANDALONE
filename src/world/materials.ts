@@ -184,6 +184,111 @@ function clothCanvas(rgb: [number, number, number], trim: [number, number, numbe
   return c;
 }
 
+/** Irregular dry-laid castle stone (ishigaki). */
+function ishigakiCanvas(seed: number) {
+  const S = 512;
+  const [c, g] = canvas(S);
+  const r = mulberry32(seed);
+  g.fillStyle = '#1a1917'; g.fillRect(0, 0, S, S);
+  let y = 0;
+  while (y < S) {
+    const rh = 34 + r() * 40;
+    let x = -r() * 60;
+    while (x < S) {
+      const w = 50 + r() * 110;
+      const k = 0.7 + r() * 0.4;
+      const base = [124, 120, 112].map((v) => Math.floor(v * k));
+      g.fillStyle = `rgb(${base.join(',')})`;
+      g.beginPath();
+      const j = () => (r() - 0.5) * 8;
+      g.moveTo(x + 4 + j(), y + 4 + j()); g.lineTo(x + w - 4 + j(), y + 3 + j());
+      g.lineTo(x + w - 3 + j(), y + rh - 4 + j()); g.lineTo(x + 3 + j(), y + rh - 3 + j()); g.closePath(); g.fill();
+      for (const xx of [x, x - S, x + S]) { g.save(); g.translate(xx - x, 0); g.restore(); }
+      const grd = g.createLinearGradient(0, y, 0, y + rh);
+      grd.addColorStop(0, 'rgba(255,255,255,0.10)'); grd.addColorStop(0.6, 'rgba(0,0,0,0)'); grd.addColorStop(1, 'rgba(0,0,0,0.35)');
+      g.fillStyle = grd; g.fill();
+      x += w;
+    }
+    y += rh;
+  }
+  speckle(g, S, 22000, 0.25, r);
+  for (let i = 0; i < 50; i++) { // moss in the joints
+    g.fillStyle = `rgba(52,64,34,${0.15 + r() * 0.25})`;
+    g.beginPath(); g.ellipse(r() * S, r() * S, 4 + r() * 18, 2 + r() * 5, r() * 3, 0, 7); g.fill();
+  }
+  return c;
+}
+
+/** Lime plaster (shikkui) with rain streaks. */
+function plasterCanvas(seed: number) {
+  const S = 256;
+  const [c, g] = canvas(S);
+  const r = mulberry32(seed);
+  g.fillStyle = '#d9d4c8'; g.fillRect(0, 0, S, S);
+  speckle(g, S, 9000, 0.08, r);
+  for (let i = 0; i < 30; i++) {
+    const x = r() * S, grd = g.createLinearGradient(x, 0, x, S);
+    grd.addColorStop(0, 'rgba(60,55,45,0.18)'); grd.addColorStop(r() * 0.6 + 0.2, 'rgba(60,55,45,0)');
+    g.fillStyle = grd; g.fillRect(x, 0, 2 + r() * 6, S);
+  }
+  return c;
+}
+
+/** Kawara roof tiles: rounded rows, blue-grey ceramic. */
+function kawaraCanvas(seed: number) {
+  const S = 256;
+  const [c, g] = canvas(S);
+  const r = mulberry32(seed);
+  g.fillStyle = '#1b1e24'; g.fillRect(0, 0, S, S);
+  const cols = 10, cw = S / cols;
+  for (let i = 0; i < cols; i++) {
+    const k = 0.85 + r() * 0.2;
+    const grd = g.createLinearGradient(i * cw, 0, (i + 1) * cw, 0);
+    grd.addColorStop(0, `rgb(${[30, 34, 42].map((v) => Math.floor(v * k)).join(',')})`);
+    grd.addColorStop(0.5, `rgb(${[78, 84, 96].map((v) => Math.floor(v * k)).join(',')})`);
+    grd.addColorStop(1, `rgb(${[28, 31, 38].map((v) => Math.floor(v * k)).join(',')})`);
+    g.fillStyle = grd; g.fillRect(i * cw, 0, cw, S);
+  }
+  for (let y = 0; y < S; y += S / 8) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, y, S, 3); g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(0, y + 3, S, 2); }
+  speckle(g, S, 2500, 0.15, r);
+  return c;
+}
+
+export const CLAN_KEYS = ['player', 'kurenai', 'kageyama', 'aoba'] as const;
+export type ClanKey = (typeof CLAN_KEYS)[number];
+export const CLAN_COLORS: Record<ClanKey, { field: [number, number, number]; mon: [number, number, number]; armor: number; cloth: number }> = {
+  player: { field: [232, 226, 212], mon: [24, 28, 44], armor: 0x1c2030, cloth: 0x2b3550 },
+  kurenai: { field: [150, 22, 22], mon: [18, 14, 12], armor: 0x3a1210, cloth: 0x6e1712 },
+  kageyama: { field: [22, 20, 28], mon: [196, 186, 210], armor: 0x16151c, cloth: 0x2c2638 },
+  aoba: { field: [38, 74, 58], mon: [230, 220, 190], armor: 0x1e2c24, cloth: 0x2f4f3e },
+};
+
+/** Tall nobori banner with the clan crest (mon). */
+function clanCanvas(clan: ClanKey) {
+  const W = 128, H = 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d')!;
+  const { field, mon } = CLAN_COLORS[clan];
+  g.fillStyle = `rgb(${field.join(',')})`; g.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 2) { g.fillStyle = `rgba(0,0,0,${0.03 + (y % 6) * 0.01})`; g.fillRect(0, y, W, 1); }
+  const m = `rgb(${mon.join(',')})`;
+  g.fillStyle = m; g.strokeStyle = m; g.lineWidth = 7;
+  const cx = 64, cy = 78;
+  g.beginPath(); g.arc(cx, cy, 40, 0, 7); g.stroke();
+  if (clan === 'player') { // three tomoe-like commas
+    for (let i = 0; i < 3; i++) { const a = i * 2.094; g.beginPath(); g.arc(cx + Math.cos(a) * 14, cy + Math.sin(a) * 14, 11, 0, 7); g.fill(); g.beginPath(); g.arc(cx + Math.cos(a + 0.9) * 22, cy + Math.sin(a + 0.9) * 22, 4, 0, 7); g.fill(); }
+  } else if (clan === 'kurenai') { // four diamonds
+    for (const [dx, dy] of [[0, -14], [14, 0], [0, 14], [-14, 0]]) { g.beginPath(); g.moveTo(cx + dx, cy + dy - 11); g.lineTo(cx + dx + 11, cy + dy); g.lineTo(cx + dx, cy + dy + 11); g.lineTo(cx + dx - 11, cy + dy); g.closePath(); g.fill(); }
+  } else if (clan === 'kageyama') { // crescent
+    g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.fill();
+    g.fillStyle = `rgb(${field.join(',')})`; g.beginPath(); g.arc(cx + 11, cy - 6, 24, 0, 7); g.fill();
+  } else { // three leaves
+    for (let i = 0; i < 3; i++) { g.save(); g.translate(cx, cy); g.rotate(i * 2.094 - 1.57); g.beginPath(); g.ellipse(0, -16, 8, 17, 0, 0, 7); g.fill(); g.restore(); }
+  }
+  g.fillStyle = m; g.fillRect(0, 0, W, 10); g.fillRect(0, H - 6, W, 6);
+  return c;
+}
+
 export type Mats = ReturnType<typeof makeMaterials>;
 export let M: Mats;
 
@@ -195,9 +300,11 @@ export function makeMaterials() {
   const rockT = tex(rockC), oreT = tex(oreC);
   const stoneN = normalFrom(stoneC, 3), stoneDarkN = normalFrom(stoneDarkC, 3), keepN = normalFrom(keepC, 3);
   const woodN = normalFrom(woodC, 2), rockN = normalFrom(rockC, 4.5), oreN = normalFrom(oreC, 4.5);
-  const roofT = tex(roofCanvas(9));
-  const banner = tex(clothCanvas([34, 48, 70], [170, 140, 80], true));
-  const bannerEnemy = tex(clothCanvas([92, 18, 18], [20, 14, 12], true));
+  const roofT = tex(kawaraCanvas(9));
+  const ishiC = ishigakiCanvas(31), plasterC = plasterCanvas(32);
+  const ishiT = tex(ishiC), ishiN = normalFrom(ishiC, 4), plasterT = tex(plasterC), plasterN = normalFrom(plasterC, 1.2);
+  const clanBanner = {} as Record<ClanKey, THREE.MeshStandardMaterial>;
+  for (const k of CLAN_KEYS) clanBanner[k] = new THREE.MeshStandardMaterial({ map: tex(clanCanvas(k)), side: THREE.DoubleSide, roughness: 0.9 });
   const tent = tex(clothCanvas([70, 34, 28], [40, 24, 20], false));
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
   const m = {
@@ -206,20 +313,30 @@ export function makeMaterials() {
     keep: std({ map: keepT, normalMap: keepN, roughness: 0.9 }),
     wood: std({ map: woodT, normalMap: woodN, roughness: 0.85 }),
     woodDark: std({ map: woodDarkT, normalMap: woodN, roughness: 0.9 }),
-    roof: std({ map: roofT, roughness: 0.75 }),
+    roof: std({ map: roofT, roughness: 0.55, metalness: 0.15 }),
+    ishigaki: std({ map: ishiT, normalMap: ishiN, normalScale: new THREE.Vector2(1.3, 1.3), roughness: 0.95 }),
+    plaster: std({ map: plasterT, normalMap: plasterN, roughness: 0.85 }),
+    kuro: std({ color: 0x1a1512, roughness: 0.7, map: woodDarkT, normalMap: woodN }),
+    lacquer: std({ color: 0xa3261a, roughness: 0.45 }),
+    cloth: std({ color: 0x1b1a22, roughness: 0.95 }),
+    sakura: std({ color: 0xf1b8c8, roughness: 0.9, emissive: 0x3a1420, emissiveIntensity: 0.25 }),
+    bamboo: std({ color: 0x6f8a3a, roughness: 0.6 }),
+    paper: std({ color: 0xf0e6cc, emissive: 0xffb45a, emissiveIntensity: 0.0, roughness: 0.9, side: THREE.DoubleSide }),
+    lanternLit: std({ color: 0xffe2b0, emissive: 0xffa040, emissiveIntensity: 1.6 }),
+    clanBanner,
     thatch: std({ color: 0x4b4128, roughness: 1 }),
     iron: std({ color: 0x2d2e31, roughness: 0.45, metalness: 0.7 }),
     steel: std({ color: 0x9aa0a6, roughness: 0.3, metalness: 0.9 }),
     darkSteel: std({ color: 0x3a3b3f, roughness: 0.4, metalness: 0.8 }),
     gold: std({ color: 0x9c7a3a, roughness: 0.35, metalness: 0.85 }),
-    banner: std({ map: banner, side: THREE.DoubleSide }),
-    bannerEnemy: std({ map: bannerEnemy, side: THREE.DoubleSide }),
+    banner: clanBanner.player,
+    bannerEnemy: clanBanner.kurenai,
     tent: std({ map: tent, side: THREE.DoubleSide }),
     rope: std({ color: 0x5b4a33 }),
     rubble: std({ map: stoneDarkT, normalMap: stoneDarkN, color: 0x9a948c }),
     scaffold: std({ map: woodT, color: 0xc0a080 }),
     bark: std({ color: 0x2b2119, roughness: 1 }),
-    pine: std({ color: 0x1f2a1c, roughness: 1, flatShading: true }),
+    pine: std({ color: 0x24301f, roughness: 1 }),
     pineDark: std({ color: 0x172015, roughness: 1, flatShading: true }),
     rock: std({ map: rockT, normalMap: rockN, normalScale: new THREE.Vector2(1.4, 1.4), color: 0x8a8884, roughness: 0.97 }),
     ironOre: std({ map: oreT, normalMap: oreN, normalScale: new THREE.Vector2(1.4, 1.4), roughness: 0.75, metalness: 0.35 }),
