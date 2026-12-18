@@ -6,9 +6,12 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 
 - Status: passing (typecheck + production build)
 - Bundle: dist/assets/index-CVX-y8TH.js 821.44 kB │ gzip: 225.85 kB
-- Built at commit `75946ec` on 2026-12-18
+- Built at commit `1e37ca9` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `1e37ca9` · Fix intro skirmish units leaking into the game; post archers stay at their castle
+
 
 ### 2026-12-18 · `75946ec` · Add build and commit history: CHANGELOG.md generator and README build steps
 
