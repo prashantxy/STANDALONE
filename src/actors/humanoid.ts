@@ -26,32 +26,35 @@ const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
 function odoshiMat(colors: number[], plate: number) {
   const k = `odoshi|${colors.join(',')}|${plate}`;
   if (matCache.has(k)) return matCache.get(k)!;
-  const S = 128, c = document.createElement('canvas');
+  const S = 256, c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d')!;
   const rows = 8, rh = S / rows;
   for (let r = 0; r < rows; r++) {
-    const col = colors[r % colors.length];
-    // lacquered plate strip
-    g.fillStyle = hex(plate); g.fillRect(0, r * rh, S, rh);
-    const sh = g.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
-    sh.addColorStop(0, 'rgba(255,255,255,0.22)'); sh.addColorStop(0.35, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.45)');
-    g.fillStyle = sh; g.fillRect(0, r * rh, S, rh);
-    // vertical silk lacing over the plate: dense columns of the row colour
-    for (let x = 0; x < S; x += 8) {
-      g.fillStyle = hex(col); g.fillRect(x + 1, r * rh + 2, 5, rh - 4);
-      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + 5, r * rh + 2, 1, rh - 4);
-      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x + 1, r * rh + 2, 1, rh - 4);
+    const y0 = r * rh, col = r < rows - 2 || colors.length < 2 ? colors[0] : colors[1 + ((r - rows + 2) % (colors.length - 1))];
+    // silk: tight vertical threads, alternately lit, so the row reads as woven cord, not a pattern
+    g.fillStyle = hex(col); g.fillRect(0, y0, S, rh);
+    for (let x = 0; x < S; x += 4) {
+      g.fillStyle = x % 8 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.16)'; g.fillRect(x, y0, 2, rh);
     }
-    // cross-knots on the plate edge
-    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, (r + 1) * rh - 2, S, 2);
-    for (let x = 4; x < S; x += 16) { g.fillStyle = hex(col); g.fillRect(x, (r + 1) * rh - 4, 6, 3); }
+    const sh = g.createLinearGradient(0, y0, 0, y0 + rh);
+    sh.addColorStop(0, 'rgba(255,255,255,0.12)'); sh.addColorStop(0.6, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.35)');
+    g.fillStyle = sh; g.fillRect(0, y0, S, rh);
+    // the lacquered top edge of each lame shows above the lacing
+    g.fillStyle = hex(plate); g.fillRect(0, y0, S, 7);
+    g.fillStyle = 'rgba(255,255,255,0.28)'; g.fillRect(0, y0 + 1, S, 1);
+    g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, y0 + 7, S, 2);
   }
   const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.42, metalness: 0.25 });
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  t.repeat.set(3, 1);
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0.05, side: THREE.DoubleSide });
   matCache.set(k, m);
   return m;
+}
+/** Open curved band: a slice of a cone, the building block of every lamellar part. */
+function band(rTop: number, rBot: number, h: number, start: number, len: number, seg = 10) {
+  return new THREE.CylinderGeometry(rTop, rBot, h, seg, 1, true, start, len);
 }
 function mat(color: number, rough = 0.8, metal = 0.1) {
   const k = `${color}|${rough}|${metal}`;
@@ -159,7 +162,21 @@ export class Humanoid {
     // legs
     for (const [leg, sx] of [[this.legL, -1], [this.legR, 1]] as const) {
       const mb = new MB();
-      if (look.hakama !== undefined) {
+      if (look.samurai) {
+        const hk = mat(look.hakama ?? look.cloth, 0.92, 0);
+        const lace = look.odoshi ? odoshiMat(look.odoshi, look.armor) : armor;
+        // hakama: wide pleated trousers, gathered at the shin
+        mb.add(hk, new THREE.CylinderGeometry(0.12 * bulk, 0.18 * bulk, 0.5, 12), 0, -0.3, 0);
+        for (let i = 0; i < 4; i++) mb.add(dark, box(0.005, 0.46, 0.012), (i - 1.5) * 0.06 * bulk, -0.31, 0.16 * bulk, -0.12, 0, 0);
+        // haidate: laced thigh apron over the front
+        mb.add(lace, band(0.15 * bulk, 0.17 * bulk, 0.26, -0.9, 1.8, 8), 0, -0.17, 0.01);
+        // suneate: lacquered shin guards with gilt splints
+        mb.add(armor, new THREE.CylinderGeometry(0.085 * bulk, 0.07 * bulk, 0.3, 10), 0, -0.68, 0);
+        for (const i of [-1, 1]) mb.add(trim, box(0.01, 0.24, 0.01), i * 0.035, -0.68, 0.078 * bulk);
+        // tabi and waraji
+        mb.add(mat(0x2a2420, 0.95, 0), new THREE.CapsuleGeometry(0.05, 0.12, 3, 8), 0, -0.875, 0.05, Math.PI / 2, 0, 0, 1, 1, 0.7);
+        mb.add(mat(0x6b5a3a, 1, 0), box(0.13, 0.025, 0.27), 0, -0.915, 0.06);
+      } else if (look.hakama !== undefined) {
         const hk = mat(look.hakama, 0.9, 0);
         mb.add(hk, new THREE.CylinderGeometry(0.11 * bulk, 0.17 * bulk, 0.62, 8), 0, -0.36, 0);
         for (let i = 0; i < 3; i++) mb.add(dark, box(0.006, 0.55, 0.01), (i - 1) * 0.07 * bulk, -0.38, 0.14 * bulk);
@@ -168,7 +185,7 @@ export class Humanoid {
         mb.add(cloth, new THREE.CapsuleGeometry(0.1 * bulk, 0.55, 3, 7), 0, -0.4, 0);
         mb.add(armor, box(0.2 * bulk, 0.28, 0.2 * bulk), 0, -0.55, 0.02);
       }
-      mb.add(dark, box(0.17 * bulk, 0.16, 0.3), 0, -0.86, 0.05);
+      if (!look.samurai) mb.add(dark, box(0.17 * bulk, 0.16, 0.3), 0, -0.86, 0.05);
       leg.add(mb.build());
       leg.position.set(sx * 0.12 * bulk, 0.95, 0);
       this.body.add(leg);
@@ -176,24 +193,31 @@ export class Humanoid {
     // torso
     {
       const mb = new MB();
-      mb.add(cloth, new THREE.CapsuleGeometry(0.2 * bulk, 0.3, 3, 8), 0, 0.3, 0);
-      mb.add(armor, box(0.46 * bulk, 0.42, 0.3 * bulk), 0, 0.42, 0.01);
-      mb.add(trim, box(0.48 * bulk, 0.08, 0.32 * bulk), 0, 0.12, 0);
-      mb.add(cloth, box(0.36 * bulk, 0.5, 0.03), 0, -0.05, 0.16 * bulk);
-      for (const sx of [-1, 1]) mb.add(armor, new THREE.SphereGeometry(0.13 * bulk, 7, 5, 0, Math.PI * 2, 0, Math.PI / 2), sx * 0.27 * bulk, 0.6, 0, 0, 0, sx * -0.35);
-      if (look.samurai) {
+      if (look.samurai) mb.add(cloth, new THREE.CapsuleGeometry(0.16 * bulk, 0.3, 3, 8), 0, 0.3, 0, 0, 0, 0, 1, 1, 0.75);
+      else mb.add(cloth, new THREE.CapsuleGeometry(0.2 * bulk, 0.3, 3, 8), 0, 0.3, 0);
+      if (!look.samurai) {
+        mb.add(armor, box(0.46 * bulk, 0.42, 0.3 * bulk), 0, 0.42, 0.01);
+        mb.add(trim, box(0.48 * bulk, 0.08, 0.32 * bulk), 0, 0.12, 0);
+        mb.add(cloth, box(0.36 * bulk, 0.5, 0.03), 0, -0.05, 0.16 * bulk);
+        for (const sx of [-1, 1]) mb.add(armor, new THREE.SphereGeometry(0.13 * bulk, 7, 5, 0, Math.PI * 2, 0, Math.PI / 2), sx * 0.27 * bulk, 0.6, 0, 0, 0, sx * -0.35);
+      } else {
         const lace = look.odoshi ? odoshiMat(look.odoshi, look.armor) : armor;
-        // laced dō over the chest and back
-        mb.add(lace, box(0.5 * bulk, 0.44, 0.33 * bulk, 0.5), 0, 0.4, 0.012);
-        mb.add(trim, box(0.52 * bulk, 0.05, 0.35 * bulk), 0, 0.63, 0.012);
-        if (look.mon !== undefined) {
-          mb.add(mat(look.mon, 0.5, 0.1), new THREE.CylinderGeometry(0.085 * bulk, 0.085 * bulk, 0.02, 16), 0, 0.42, 0.18 * bulk, Math.PI / 2, 0, 0);
-          mb.add(mat(0xf2ecdc, 0.6, 0), new THREE.CylinderGeometry(0.105 * bulk, 0.105 * bulk, 0.012, 16), 0, 0.42, 0.172 * bulk, Math.PI / 2, 0, 0);
-        }
-        // kusazuri: flared skirt of laced plates
-        for (let i = 0; i < 7; i++) {
-          const a = (i / 7) * Math.PI * 2;
-          mb.add(lace, box(0.17 * bulk, 0.3, 0.025, 0.5), Math.sin(a) * 0.24 * bulk, -0.04, Math.cos(a) * 0.18 * bulk, 0.22 * Math.cos(a), a, -0.22 * Math.sin(a));
+        const Z = 0.8; // the dō is an oval, deeper side to side than front to back
+        // dō: tapered laced cuirass, wider at the chest
+        mb.add(lace, band(0.27 * bulk, 0.235 * bulk, 0.44, 0, Math.PI * 2, 18), 0, 0.4, 0, 0, 0, 0, 1, 1, Z);
+        // munaita: solid lacquered breastplate on top, gilt edge, and the back plate
+        mb.add(armor, band(0.275 * bulk, 0.272 * bulk, 0.1, -0.85, 1.7, 10), 0, 0.665, 0, 0, 0, 0, 1, 1, Z);
+        mb.add(armor, band(0.275 * bulk, 0.272 * bulk, 0.1, Math.PI - 0.85, 1.7, 10), 0, 0.665, 0, 0, 0, 0, 1, 1, Z);
+        mb.add(trim, band(0.278 * bulk, 0.278 * bulk, 0.014, 0, Math.PI * 2, 18), 0, 0.716, 0, 0, 0, 0, 1, 1, Z);
+        // watagami: shoulder straps
+        for (const sx of [-1, 1]) mb.add(armor, box(0.1 * bulk, 0.035, 0.3 * bulk), sx * 0.15 * bulk, 0.72, 0);
+        // uwa-obi: cord belt at the waist
+        mb.add(mat(look.cloth, 0.9, 0), band(0.24 * bulk, 0.24 * bulk, 0.05, 0, Math.PI * 2, 18), 0, 0.17, 0, 0, 0, 0, 1, 1, Z * 1.02);
+        if (look.mon !== undefined) mb.add(trim, new THREE.CylinderGeometry(0.045, 0.045, 0.01, 16), 0, 0.665, 0.205 * bulk, Math.PI / 2 - 0.08, 0, 0);
+        // kusazuri: three tiers of laced lames in six hanging panels, flaring over the hips
+        for (let i = 0; i < 6; i++) {
+          const st = (i / 6) * Math.PI * 2 + 0.05, len = (Math.PI * 2) / 6 - 0.1;
+          for (let k = 0; k < 3; k++) mb.add(lace, band((0.245 + k * 0.02) * bulk, (0.275 + k * 0.026) * bulk, 0.12, st, len, 4), 0, 0.09 - k * 0.1, 0, 0, 0, 0, 1, 1, Z * 1.05);
         }
       }
       this.torso.add(mb.build());
@@ -237,11 +261,18 @@ export class Humanoid {
           mb.add(cloth, new THREE.SphereGeometry(0.17, 9, 7, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 0.12, -0.03);
           break;
         case 'kabuto': {
-          mb.add(armor, new THREE.SphereGeometry(0.155, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.52), 0, 0.15, 0);
-          for (let i = 0; i < 8; i++) { const a = i * 0.785; mb.add(trim, box(0.012, 0.012, 0.15), Math.sin(a) * 0.11, 0.22, Math.cos(a) * 0.11, 0.9 * Math.cos(a), a, 0); }
-          // shikoro: three flared lames at the back and sides
-          for (let k = 0; k < 3; k++) mb.add(armor, new THREE.CylinderGeometry(0.17 + k * 0.035, 0.2 + k * 0.04, 0.06, 12, 1, true, Math.PI * 0.75, Math.PI * 1.5), 0, 0.12 - k * 0.055, -0.005);
-          for (const sx of [-1, 1]) mb.add(armor, box(0.06, 0.08, 0.012), sx * 0.15, 0.17, 0.09, 0, sx * 0.9, 0); // fukigaeshi
+          // hachi: riveted bowl with raised ridges (suji) and the tehen ring at the crown
+          mb.add(armor, new THREE.SphereGeometry(0.162, 18, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), 0, 0.15, 0, 0, 0, 0, 1, 0.92, 1.04);
+          for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; mb.add(armor, new THREE.TorusGeometry(0.163, 0.004, 3, 10, Math.PI / 2), 0, 0.15, 0, 0, a, Math.PI / 2, 1, 0.92, 1); }
+          mb.add(trim, new THREE.TorusGeometry(0.028, 0.008, 4, 12), 0, 0.3, 0, Math.PI / 2, 0, 0);
+          // mabizashi: the visor brim over the eyes
+          mb.add(armor, new THREE.CylinderGeometry(0.168, 0.2, 0.016, 16, 1, false, -1.0, 2.0), 0, 0.155, 0.005, 0.18, 0, 0);
+          mb.add(trim, band(0.2, 0.2, 0.012, -1.0, 2.0, 12), 0, 0.147, 0.008, 0.18, 0, 0);
+          // shikoro: four laced lames sweeping out over the neck and shoulders
+          const sk = look.odoshi ? odoshiMat(look.odoshi, look.armor) : armor;
+          for (let k = 0; k < 4; k++) mb.add(sk, band(0.17 + k * 0.04, 0.205 + k * 0.045, 0.06, Math.PI * 0.3, Math.PI * 1.4, 14), 0, 0.13 - k * 0.05, -0.01);
+          // fukigaeshi: the turned-back wings, gilt-edged
+          for (const sx of [-1, 1]) { mb.add(armor, box(0.1, 0.11, 0.014), sx * 0.19, 0.12, 0.1, 0, sx * 1.15, sx * 0.12); mb.add(trim, box(0.104, 0.012, 0.018), sx * 0.19, 0.175, 0.1, 0, sx * 1.15, sx * 0.12); }
           const crest = mat(look.crest ?? 0xd4a64a, 0.3, 0.9);
           switch (look.crestKind ?? 'kuwagata') {
             case 'kuwagata':
@@ -268,7 +299,16 @@ export class Humanoid {
               break;
           }
           mb.add(crest, new THREE.CylinderGeometry(0.03, 0.03, 0.01, 8), 0, 0.22, 0.155, Math.PI / 2, 0, 0);
-          if (look.mask !== false) { mb.add(dark, box(0.16, 0.07, 0.03), 0, 0.06, 0.12); mb.add(mat(0x9b2a1c, 0.5, 0.3), box(0.06, 0.02, 0.02), 0, 0.09, 0.136); }
+          if (look.mask !== false) {
+            // menpō: lacquered half-mask over nose, cheeks and chin, with a laced throat guard
+            const mk = mat(0x2a1714, 0.38, 0.15);
+            mb.add(mk, band(0.128, 0.098, 0.12, -1.25, 2.5, 12), 0, 0.055, 0.012);
+            mb.add(mk, new THREE.ConeGeometry(0.022, 0.05, 4), 0, 0.105, 0.135, -0.35, Math.PI / 4, 0);
+            mb.add(mat(0xd8cfbc, 0.6, 0), box(0.07, 0.008, 0.01), 0, 0.075, 0.13);
+            mb.add(mk, new THREE.SphereGeometry(0.03, 6, 4), 0, 0.0, 0.1, 0, 0, 0, 1.2, 0.8, 1);
+            const yk = look.odoshi ? odoshiMat(look.odoshi, look.armor) : armor;
+            for (let k = 0; k < 2; k++) mb.add(yk, band(0.11 + k * 0.02, 0.13 + k * 0.025, 0.045, -1.2, 2.4, 10), 0, -0.01 - k * 0.042, 0.005);
+          }
           break;
         }
         case 'jingasa':
@@ -308,12 +348,22 @@ export class Humanoid {
     for (const [arm, sx] of [[this.armL, -1], [this.armR, 1]] as const) {
       const mb = new MB();
       mb.add(cloth, new THREE.CapsuleGeometry(0.075 * bulk, 0.42, 3, 6), 0, -0.28, 0);
-      mb.add(armor, box(0.15 * bulk, 0.22, 0.15 * bulk), 0, -0.47, 0);
-      if (look.samurai) {
+      if (!look.samurai) {
+        // wrapped forearm and glove
+        mb.add(armor, new THREE.CylinderGeometry(0.068 * bulk, 0.058 * bulk, 0.24, 8), 0, -0.47, 0);
+        mb.add(mat(0x1d1a17, 0.85, 0), new THREE.SphereGeometry(0.052, 8, 6), 0, -0.62, 0.01, 0, 0, 0, 1, 1.15, 0.9);
+      }
+      else {
         const lace = look.odoshi ? odoshiMat(look.odoshi, look.armor) : armor;
-        // big rectangular sode hanging off the shoulder
-        mb.add(lace, box(0.07, 0.34, 0.26 * bulk, 0.5), sx * 0.1, -0.12, 0, 0, 0, sx * 0.28);
-        mb.add(trim, box(0.075, 0.03, 0.27 * bulk), sx * 0.055, 0.04, 0, 0, 0, sx * 0.28);
+        // ō-sode: broad curved shoulder guards, four laced lames under a gilt kanmuri-ita
+        const R = 0.24 * bulk, mid = sx > 0 ? Math.PI / 2 : -Math.PI / 2, ax = -sx * (R - 0.1 * bulk);
+        mb.add(trim, band(R, R, 0.022, mid - 0.55, 1.1, 8), ax, 0.04, 0, 0, 0, sx * 0.16);
+        for (let k = 0; k < 4; k++) mb.add(lace, band(R + k * 0.008, R + k * 0.008 + 0.012, 0.085, mid - 0.55, 1.1, 8), ax - sx * k * 0.01, -0.02 - k * 0.08, 0, 0, 0, sx * 0.16);
+        // kote: lacquered forearm plate over mail, and a dark glove
+        mb.add(mat(0x16161a, 0.5, 0.6), new THREE.CylinderGeometry(0.07 * bulk, 0.06 * bulk, 0.26, 8), 0, -0.47, 0);
+        mb.add(armor, band(0.074 * bulk, 0.064 * bulk, 0.22, sx > 0 ? 0.6 : -2.2, 1.6, 6), 0, -0.47, 0);
+        mb.add(trim, box(0.01, 0.2, 0.01), sx * 0.02, -0.47, 0.072 * bulk);
+        mb.add(mat(0x1d1a17, 0.85, 0), new THREE.SphereGeometry(0.055, 8, 6), 0, -0.62, 0.01, 0, 0, 0, 1, 1.15, 0.9);
       }
       arm.add(mb.build());
       arm.position.set(sx * 0.31 * bulk, 0.6, 0);

@@ -6,11 +6,21 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 
 - Status: passing (typecheck + production build)
 - Bundle: dist/assets/vendor-nubnssWw.js 27.69 kB │ gzip: 8.22 kB
-- Bundle: dist/assets/index-xcFacfD2.js 211.19 kB │ gzip: 75.64 kB
+- Bundle: dist/assets/index-DbPu0Y86.js 213.02 kB │ gzip: 76.24 kB
 - Bundle: dist/assets/three-BCqazXWF.js 601.53 kB │ gzip: 149.68 kB
-- Built at commit `9ccfd18` on 2026-12-18
+- Built at commit `10e745c` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `10e745c` · Logo, Lucide icons, gate cleanup
+
+- Logo: vermilion seal with a three-roof tenshu; brand mark on the gate, intro and error screens; SVG favicon
+- Lucide line icons at one size and 1.5 stroke in text colours: sound/mute buttons, resource counters,
+  hotkey hints, pause menu, close buttons, urgent alerts
+- Gate: title set straight on the scene over a soft bottom gradient, no stacked boxes, no outlined
+  vertical STRONGHOLD, no dark slab, no rule under the top bar
+- Post: chromatic aberration off, grain and vignette halved
+
 
 ### 2026-12-18 · `9ccfd18` · Moonlit nights: brighter moon key, blue sky fill, thinner night fog, exposure adapts after dark
 

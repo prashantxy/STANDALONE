@@ -22,7 +22,7 @@ export const ETYPES: Record<EKind, EDef> = {
   brute: { name: 'Oni Samurai', hp: 240, speed: 2.6, dmg: 28, range: 2.7, windup: 1.05, recover: 0.6, cd: 2.0, structDmg: 70, aggro: 5, weapon: 'maul', anims: ['overhead'], gold: [10, 18], knockRes: 0.2,
     look: { armor: 0x262321, cloth: 0x4a1a14, helm: 'oni', samurai: true, eyes: RED, scale: 1.38, bulk: 1.3 } },
   archer: { name: 'Yumi Archer', hp: 45, speed: 3.5, dmg: 10, range: 24, windup: 1.0, recover: 0.5, cd: 2.2, structDmg: 4, aggro: 26, weapon: 'bow', anims: ['bow'], gold: [3, 6], knockRes: 1,
-    look: { armor: 0x2c2724, cloth: 0x33140f, helm: 'jingasa' } },
+    look: { armor: 0x2c2724, cloth: 0x33140f, helm: 'jingasa', samurai: true } },
   climber: { name: 'Shinobi', hp: 52, speed: 4.5, dmg: 11, range: 2.0, windup: 0.45, recover: 0.35, cd: 1.0, structDmg: 5, aggro: 12, weapon: 'dagger', anims: ['slashR', 'slashL'], gold: [3, 6], knockRes: 1.2,
     look: { armor: 0x141418, cloth: 0x16161c, helm: 'shinobi', bulk: 0.85 } },
 };
