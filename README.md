@@ -15,12 +15,15 @@ npm run changelog  # rebuild CHANGELOG.md from git history
 
 ## Launch trailer
 
-[`trailer/the-last-stronghold-trailer.mp4`](trailer/the-last-stronghold-trailer.mp4): 30 s, 1080p, cut from the live game.
+30 s, 1080p, cut from the live game, in two versions:
 
-It is directed and scored in-engine by `src/trailer.ts`: scripted camera, time of day and armies, a WebAudio taiko and shakuhachi cue, titles drawn into a 2.39:1 frame, recorded with MediaRecorder. To re-shoot it, run `npm run dev`, open `http://localhost:5199/?trailer`, click **Enter with sound** and wait 31 s. The dev server writes `trailer/raw.webm`, then:
+- English: [`trailer/the-last-stronghold-trailer-en.mp4`](trailer/the-last-stronghold-trailer-en.mp4)
+- 日本語: [`trailer/the-last-stronghold-trailer-ja.mp4`](trailer/the-last-stronghold-trailer-ja.mp4)
+
+It is directed and scored in-engine by `src/trailer.ts`: scripted camera, time of day and armies, a WebAudio taiko and shakuhachi cue, titles drawn into a 2.39:1 frame, recorded with MediaRecorder. To re-shoot it, run `npm run dev`, open `http://localhost:5199/?trailer=en` (or `?trailer=ja`), click **Enter with sound** and wait 31 s. The dev server writes `trailer/raw-en.webm` (or `raw-ja.webm`), then:
 
 ```
-ffmpeg -i trailer/raw.webm -r 30 -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -af "alimiter=limit=0.89:level=false,afade=t=out:st=29.6:d=0.9" -movflags +faststart trailer/the-last-stronghold-trailer.mp4
+ffmpeg -i trailer/raw-en.webm -r 30 -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -af "alimiter=limit=0.89:level=false,afade=t=out:st=29.6:d=0.9" -movflags +faststart trailer/the-last-stronghold-trailer-en.mp4
 ```
 
 ## Controls

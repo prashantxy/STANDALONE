@@ -202,11 +202,13 @@ async function startTrailer() {
   lineup?.dispose(); lineup = null;
   G.quality.mode = 'high'; G.quality.apply();
   const pr = 1920 / innerWidth; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
-  trailer = new Trailer(canvas, camera);
+  const lang = new URLSearchParams(location.search).get('trailer') === 'ja' ? 'ja' : 'en';
+  trailer = new Trailer(canvas, camera, lang);
   await document.fonts.ready;
+  await trailer.preload();
   await trailer.start();
   const blob = await trailer.done;
-  const r = await fetch('/__trailer', { method: 'POST', body: blob });
+  const r = await fetch(`/__trailer?lang=${lang}`, { method: 'POST', body: blob });
   console.log('[trailer] saved', blob.size, r.status);
   document.title = 'TRAILER SAVED';
 }

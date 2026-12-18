@@ -11,7 +11,8 @@ const trailerSink = (): Plugin => ({
       req.on('data', (c: Buffer) => parts.push(c));
       req.on('end', () => {
         mkdirSync('trailer', { recursive: true });
-        writeFileSync('trailer/raw.webm', Buffer.concat(parts));
+        const lang = new URL(req.url ?? '', 'http://x').searchParams.get('lang') === 'ja' ? 'ja' : 'en';
+        writeFileSync(`trailer/raw-${lang}.webm`, Buffer.concat(parts));
         res.statusCode = 200; res.end('ok');
       });
     });

@@ -44,7 +44,7 @@ export class Trailer {
   private resolve!: (b: Blob) => void;
   private yami: FortSite; private ak: FortSite; private ao: FortSite; private ka: FortSite;
 
-  constructor(private canvas: HTMLCanvasElement, private camera: THREE.PerspectiveCamera) {
+  constructor(private canvas: HTMLCanvasElement, private camera: THREE.PerspectiveCamera, public lang: 'en' | 'ja' = 'en') {
     this.out.width = W; this.out.height = H;
     this.g = this.out.getContext('2d')!;
     this.done = new Promise((r) => (this.resolve = r));
@@ -177,6 +177,15 @@ export class Trailer {
   }
 
   // ---------- run ----------
+  /** Make sure every glyph the cut draws is loaded before the first frame. */
+  async preload() {
+    const ja = '最後の砦谷にそびえる、九つの城三つの一族が、それを狙う部隊を率いて、戦場へ刀を抜け敵の城を奪い、己の城を守れブラウザで、無料でプレイ紅青葉影山一族';
+    await Promise.all([
+      document.fonts.load('700 112px "Noto Serif JP"', ja), document.fonts.load('500 52px "Noto Serif JP"', ja),
+      document.fonts.load('500 48px "Inter Tight"', 'The Last Stronghold'), document.fonts.load('400 30px "Inter Tight"', 'Play'),
+      document.fonts.load('400 22px "JetBrains Mono"', 'Kurenai'),
+    ]);
+  }
   async start() {
     const ctx = G.audio.ctx!;
     await ctx.resume();
@@ -267,6 +276,11 @@ export class Trailer {
     g.fillStyle = `rgba(${color},${Math.min(1, a)})`;
     g.fillText(s, x, y + rise);
   }
+  /** One title line in the cut's language: Inter Tight for English, Noto Serif JP for Japanese. */
+  private line(en: string, ja: string, x: number, y: number, a: number, align: CanvasTextAlign, rise: number) {
+    if (this.lang === 'ja') this.text(ja, x, y, '500 52px "Noto Serif JP"', a, '239,233,222', align, rise);
+    else this.text(en, x, y, '500 48px "Inter Tight"', a, '239,233,222', align, rise);
+  }
   /** Fade-and-rise in at a, hold, fade out at b. */
   private card(t: number, a: number, b: number) {
     const i = outCubic((t - a) / 0.5), o = 1 - ease((t - (b - 0.35)) / 0.35);
@@ -289,22 +303,22 @@ export class Trailer {
       g.restore();
     }
     // 1 dawn
-    { const c = this.card(t, 3.9, 7); this.text('九つの城', L, B - 64, SERIF(40), c.al * 0.7, '239,233,222', 'left', c.rise); this.text('Nine castles stand in the valley', L, B, SANS(48), c.al, '239,233,222', 'left', c.rise); }
+    { const c = this.card(t, 3.9, 7); this.line('Nine castles stand in the valley', '谷にそびえる、九つの城', L, B, c.al, 'left', c.rise); }
     // 2-4 clan names, big, one per cut
     ([[7, 8, '紅', 'Kurenai', '200,69,46'], [8, 9, '青葉', 'Aoba', '120,170,130'], [9, 10, '影山', 'Kageyama', '160,150,200']] as const).forEach(([a, b, jp, en, col]) => {
       if (t < a || t >= b) return;
       const k = outCubic((t - a) / 0.25);
       this.text(jp, W / 2, H / 2 + 40, SERIF(150), k, '239,233,222', 'center', (1 - k) * 20);
-      this.text(en, W / 2, H / 2 + 110, MONO(22), k * 0.9, col, 'center');
+      this.text(this.lang === 'ja' ? `${jp}一族` : en, W / 2, H / 2 + 110, this.lang === 'ja' ? SERIF(26, 500) : MONO(22), k * 0.9, col, 'center');
     });
     // 5 the march
-    { const c = this.card(t, 10.4, 13); this.text('Three clans want them', L, B, SANS(48), c.al, '239,233,222', 'left', c.rise); }
+    { const c = this.card(t, 10.4, 13); this.line('Three clans want them', '三つの一族が、それを狙う', L, B, c.al, 'left', c.rise); }
     // 6 battle
-    { const c = this.card(t, 13.4, 17.8); this.text('率いよ', L, B - 64, SERIF(40), c.al * 0.7, '239,233,222', 'left', c.rise); this.text('Lead your squad into the fight', L, B, SANS(48), c.al, '239,233,222', 'left', c.rise); }
+    { const c = this.card(t, 13.4, 17.8); this.line('Lead your squad into the fight', '部隊を率いて、戦場へ', L, B, c.al, 'left', c.rise); }
     // 7 hero
-    { const c = this.card(t, 18.4, 21.1); this.text('抜刀', W - L, B - 64, SERIF(40), c.al * 0.7, '239,233,222', 'right', c.rise); this.text('Draw the sword', W - L, B, SANS(48), c.al, '239,233,222', 'right', c.rise); }
+    { const c = this.card(t, 18.4, 21.1); this.line('Draw the sword', '刀を抜け', W - L, B, c.al, 'right', c.rise); }
     // 8 assault
-    { const c = this.card(t, 21.5, 24.3); this.text('城を奪え', L, B - 64, SERIF(40), c.al * 0.7, '239,233,222', 'left', c.rise); this.text('Take their castles. Hold your own', L, B, SANS(48), c.al, '239,233,222', 'left', c.rise); }
+    { const c = this.card(t, 21.5, 24.3); this.line('Take their castles. Hold your own', '敵の城を奪い、己の城を守れ', L, B, c.al, 'left', c.rise); }
     // 12 the mark
     if (t >= 26.8) {
       const k = outCubic((t - 26.8) / 0.28);
@@ -315,11 +329,14 @@ export class Trailer {
       if (this.logo.complete) g.drawImage(this.logo, W / 2 - size / 2 + shake, H / 2 - 170 - size / 2 + shake, size, size);
       g.restore();
       const w = outCubic((t - 27.3) / 0.6) * fade;
-      this.text('The Last Stronghold', W / 2, H / 2 + 20, SANS(84), w, '239,233,222', 'center', (1 - w) * 16);
+      if (this.lang === 'ja') this.text('最後の砦', W / 2, H / 2 + 26, SERIF(88), w, '239,233,222', 'center', (1 - w) * 16);
+      else this.text('The Last Stronghold', W / 2, H / 2 + 20, SANS(84), w, '239,233,222', 'center', (1 - w) * 16);
       const w2 = outCubic((t - 27.9) / 0.6) * fade;
-      this.text('最後の砦', W / 2, H / 2 + 84, SERIF(30, 500), w2 * 0.75, '239,233,222', 'center');
+      if (this.lang === 'ja') this.text('The Last Stronghold', W / 2, H / 2 + 84, SANS(28, 400), w2 * 0.75, '239,233,222', 'center');
+      else this.text('最後の砦', W / 2, H / 2 + 84, SERIF(30, 500), w2 * 0.75, '239,233,222', 'center');
       const w3 = outCubic((t - 28.4) / 0.6) * fade;
-      this.text('Play free in your browser', W / 2, H / 2 + 170, SANS(30, 400), w3 * 0.85, '239,233,222', 'center');
+      if (this.lang === 'ja') this.text('ブラウザで、無料でプレイ', W / 2, H / 2 + 170, SERIF(30, 500), w3 * 0.85, '239,233,222', 'center');
+      else this.text('Play free in your browser', W / 2, H / 2 + 170, SANS(30, 400), w3 * 0.85, '239,233,222', 'center');
     }
   }
 

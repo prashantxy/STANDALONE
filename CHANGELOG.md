@@ -8,9 +8,22 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 - Bundle: dist/assets/vendor-nubnssWw.js 27.69 kB │ gzip: 8.22 kB
 - Bundle: dist/assets/index-Wak3ptm7.js 213.04 kB │ gzip: 76.26 kB
 - Bundle: dist/assets/three-BCqazXWF.js 601.53 kB │ gzip: 149.68 kB
-- Built at commit `e8b69c1` on 2026-12-18
+- Built at commit `8cf587b` on 2026-12-18
 
 ## Commits
+
+### 2026-12-19 · `8cf587b` · Launch trailer: 30 s cut directed, scored and recorded in-engine
+
+- src/trailer.ts (dev only, ?trailer): 13 scripted shots through the live game: kanji open,
+  dawn over Takamine, the three clans' castles on drum hits, a Kurenai war band on the road,
+  your retainers holding the field before Takamine, the hero at golden hour drawing his katana,
+  the night assault on Yamigawa, a drum-roll montage, and the seal slamming in over the castle
+- Score in WebAudio: taiko and shime, a breathy shakuhachi line in D miyako-bushi, koto ostinato,
+  drones, riser, hall reverb; scheduled sample-accurate against the cut
+- Titles drawn in-frame in 2.39:1 letterbox, bilingual cards; MediaRecorder captures frame and
+  sound, the dev server saves it, ffmpeg makes the 1080p H.264 MP4
+- trailer/the-last-stronghold-trailer.mp4 added; README explains how to re-shoot it
+
 
 ### 2026-12-18 · `e8b69c1` · Samurai rebuilt: oval laced dō, ō-sode, three-tier kusazuri, kabuto with visor and shikoro, menpō
 
