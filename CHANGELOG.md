@@ -5,10 +5,13 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/index-BKatdtAe.js 828.16 kB │ gzip: 228.33 kB
-- Built at commit `f06f9f5` on 2026-12-18
+- Bundle: dist/assets/index-B1lEIcFh.js 828.20 kB │ gzip: 228.33 kB
+- Built at commit `5994642` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `5994642` · Gate: drop the fill inside the sound button; countdown text only
+
 
 ### 2026-12-18 · `f06f9f5` · Landing gate: live samurai lineup, loading percentage, auto-enter with music, dark editorial theme
 

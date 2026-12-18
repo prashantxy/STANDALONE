@@ -55,12 +55,12 @@ export class Intro {
     this.curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
     this.lookCurve = new THREE.CatmullRomCurve3(this.ch.map((c) => new THREE.Vector3(...c.look)), false, 'centripetal', 0.5);
     content.innerHTML = this.ch.map((c, i) => `<section class="ch${i === 0 ? ' hero' : ''}${i === this.ch.length - 1 ? ' last' : ''}" data-i="${i}">
-      <div class="card"><div class="card-top"><span class="ch-n">${c.n}</span><span class="ch-tag">${c.tag}</span></div>
-      <div class="jp">${c.jp}</div><h2>${c.title}</h2>${c.body ? `<p>${c.body}</p>` : ''}${i === this.ch.length - 1 ? '<div class="t-buttons" id="t-final"></div>' : ''}</div></section>`).join('');
+      <div class="tcard"><div class="tcard-top"><span class="ch-n">${c.n}</span><span class="ch-tag">${c.tag}</span></div>
+      <div class="jp" lang="ja">${c.jp}</div><h2>${c.title}</h2>${c.body ? `<p>${c.body}</p>` : ''}${i === this.ch.length - 1 ? '<div class="t-buttons" id="t-final"></div>' : ''}</div></section>`).join('');
     this.secs = [...content.querySelectorAll<HTMLElement>('section')];
     this.counter = wrap.querySelector('.t-count') as HTMLElement;
     const list = wrap.querySelector('.t-index') as HTMLElement;
-    list.innerHTML = this.ch.slice(1).map((c, i) => `<a data-i="${i + 1}"><i>${c.n}</i><span class="jp-s">${c.jp}</span>${c.title}</a>`).join('');
+    list.innerHTML = this.ch.slice(1).map((c, i) => `<a data-i="${i + 1}"><i>${c.n}</i><span class="jp-s" lang="ja">${c.jp}</span>${c.title}</a>`).join('');
     this.idx = [...list.querySelectorAll<HTMLElement>('a')];
     this.idx.forEach((a) => (a.onclick = () => this.lenis.scrollTo(this.secs[Number(a.dataset.i)], { duration: 2.2 })));
     this.lenis = new Lenis({ wrapper: wrap, content, lerp: 0.06, smoothWheel: true, wheelMultiplier: 0.9 });
@@ -170,7 +170,7 @@ export class Lineup {
       this.figs.push({ h, x, z: fz, label, jp });
       const tag = document.createElement('div');
       tag.className = 'g-tag';
-      tag.innerHTML = `<i>${jp}</i>${label}`;
+      tag.innerHTML = `<i lang="ja">${jp}</i>${label}`;
       tagHost.appendChild(tag);
       this.tags.push(tag);
     });

@@ -21,7 +21,7 @@ import type { UI } from './ui/ui';
 export const RES_KEYS = ['wood', 'stone', 'iron', 'food', 'gold', 'aether'] as const;
 export type ResKey = (typeof RES_KEYS)[number];
 export type Res = Record<ResKey, number>;
-export const RES_NAMES: Record<ResKey, string> = { wood: 'Wood', stone: 'Stone', iron: 'Iron', food: 'Food', gold: 'Gold', aether: 'Aethershard' };
+export const RES_NAMES: Record<ResKey, string> = { wood: 'Wood', stone: 'Stone', iron: 'Iron', food: 'Rice', gold: 'Gold', aether: 'Sunstone' };
 
 export interface Flags {
   owner: 'player' | 'enemy';

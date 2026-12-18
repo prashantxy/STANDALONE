@@ -381,7 +381,7 @@ function step(raw: number) {
     const r = regionAt(p.x, p.z);
     if (r && !G.flags.discovered.includes(r.id)) {
       G.flags.discovered.push(r.id);
-      if (r.id !== 'fortress' || G.time.elapsed > 8) G.ui.cinematic(r.name.toUpperCase(), r.sub, 3.2);
+      if (r.id !== 'fortress' || G.time.elapsed > 8) G.ui.cinematic(r.name, r.sub, 3.2);
       G.audio.chime();
     }
     const E = 64, cs = (HALF * 2) / E;

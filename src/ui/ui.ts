@@ -39,7 +39,7 @@ export class UI {
     mk('vignette', 'vignette');
     mk('danger', 'danger');
     const vit = mk('vitals', 'panel vitals');
-    vit.innerHTML = `<div class="who">The Warden</div>
+    vit.innerHTML = `<div class="who"><span class="seal" lang="ja">高</span>Takamine</div>
       <div class="bar hp"><i></i><span></span></div>
       <div class="bar st"><i></i></div>
       <div class="weapons"></div>`;
@@ -264,7 +264,7 @@ export class UI {
       g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillText(r.name, tx(r.x) + 1, tz(r.z) - r.r * k * 0.5 + 1);
       g.fillStyle = r.id === 'camp' ? '#e0846a' : '#e9dfc8'; g.fillText(r.name, tx(r.x), tz(r.z) - r.r * k * 0.5);
     }
-    if (G.flags.owner === 'enemy') { g.fillStyle = '#e9dfc8'; g.fillText('YOUR CAMP', tx(G.world.campX), tz(G.world.campZ) - 10); }
+    if (G.flags.owner === 'enemy') { g.fillStyle = '#e9dfc8'; g.fillText('Your camp', tx(G.world.campX), tz(G.world.campZ) - 10); }
     // units
     const p = G.player.pos;
     for (const e of G.enemies) if (e.alive && (Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 50 || (G.siege.active && e.siegeId === G.siege.id))) { g.fillStyle = '#e0442a'; g.fillRect(tx(e.pos.x) - 2, tz(e.pos.z) - 2, 4, 4); }
@@ -309,7 +309,7 @@ export class UI {
     const q = G.quests.current;
     const tgt = q.target();
     const dist = tgt ? Math.round(Math.hypot(tgt[0] - p.pos.x, tgt[1] - p.pos.z)) : 0;
-    const qi = G.flags.owner === 'enemy' ? '!!' : String(G.quests.step + 1).padStart(2, '0');
+    const qi = G.flags.owner === 'enemy' ? 'Lost' : String(G.quests.step + 1).padStart(2, '0');
     const oHtml = `<div class="o-count">${qi} / ${String(G.quests.steps.length).padStart(2, '0')}</div><div class="o-title">${q.title}</div><div class="o-desc">${q.desc()}</div>${tgt && dist > 6 ? `<div class="o-dist">${dist} m</div>` : ''}`;
     if (els.obj.dataset.k !== oHtml) { els.obj.innerHTML = oHtml; els.obj.dataset.k = oHtml; }
     // compass
@@ -322,7 +322,7 @@ export class UI {
     (els.fort.querySelector('.cap') as HTMLElement).style.display = showHeart ? 'block' : 'none';
     (els.fort.querySelector('.heart i') as HTMLElement).style.width = `${((heart.progress + 1) / 2) * 100}%`;
     els.fort.querySelector('.heart')!.classList.toggle('contested', heart.contested);
-    const status = G.flags.owner === 'enemy' ? 'OCCUPIED' : G.siege.active ? 'UNDER SIEGE' : integ < 0.5 ? 'BREACHED' : 'HELD';
+    const status = G.flags.owner === 'enemy' ? 'Occupied' : G.siege.active ? 'Under siege' : integ < 0.5 ? 'Breached' : 'Held';
     const st = els.fort.querySelector('.ft-status') as HTMLElement;
     st.textContent = status; st.className = `ft-status s-${status.split(' ')[0].toLowerCase()}`;
     const hours = Math.floor(((G.time.t + 0.25) % 1) * 24);
@@ -334,13 +334,13 @@ export class UI {
     if (cf) {
       const ttl = els.fort.querySelector('.ft-title') as HTMLElement;
       ttl.textContent = cf.name;
-      const own = cf.owner === 'player' ? 'YOURS' : CLANS[cf.owner as Clan].name.toUpperCase();
-      st.textContent = cf.contested ? 'CONTESTED' : own; st.className = `ft-status ${cf.owner === 'player' ? '' : 's-occupied'}`;
+      const own = cf.owner === 'player' ? 'Yours' : CLANS[cf.owner as Clan].name;
+      st.textContent = cf.contested ? 'Contested' : own; st.className = `ft-status ${cf.owner === 'player' ? '' : 's-occupied'}`;
       (els.fort.querySelector('.cap') as HTMLElement).style.display = 'block';
       (els.fort.querySelector('.heart i') as HTMLElement).style.width = `${(cf.owner === 'player' ? cf.hold : 1 - cf.hold) * 100}%`;
       line = cf.owner === 'player' ? (cf.enemies > 0 ? `${cf.enemies} raiders inside. Drive them out` : 'Held by your retainers') : cf.enemies > 0 ? `${cf.enemies} defenders left. Cut them down` : cf.friends > 0 ? 'Taking the castle. Hold the courtyard' : 'Enter the courtyard to take it';
     } else (els.fort.querySelector('.ft-title') as HTMLElement).textContent = 'Takamine';
-    (els.fort.querySelector('.ft-time') as HTMLElement).textContent = `Day ${G.time.day} · ${tod} ${String(hours).padStart(2, '0')}:00 · ${G.sky.weather}  —  ${line}`;
+    (els.fort.querySelector('.ft-time') as HTMLElement).textContent = `Day ${G.time.day} · ${tod} ${String(hours).padStart(2, '0')}:00 · ${G.sky.weather} · ${line}`;
     // army
     const alive = G.soldiers.filter((s) => !s.dead);
     const aHtml = `<b>${alive.length}/${soldierCap()}</b> soldiers · <b>${G.workers.length}</b> survivors<div class="keys"><span><kbd>B</kbd>Build</span><span><kbd>T</kbd>Troops</span><span><kbd>F</kbd>Follow</span><span><kbd>M</kbd>Map</span><span><kbd>H</kbd>Help</span></div>`;
