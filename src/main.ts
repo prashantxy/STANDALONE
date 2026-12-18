@@ -6,6 +6,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { CinematicShader, Motes } from './world/post';
 import { Intro, Skirmish, Lineup } from './intro';
+import { Quality, uiScale } from './core/quality';
 import { Forts } from './game/forts';
 import { G, newFlags, isNight } from './state';
 import { Input } from './core/input';
@@ -31,12 +32,19 @@ import { Quests } from './game/quests';
 import { save, load, hasSave, clearSave, SaveData } from './game/save';
 import { UI } from './ui/ui';
 
+function webglOk() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+
 const DAY_LENGTH = 420; // seconds for a full day-night cycle
 
 // ---------- renderer ----------
 const canvas = document.getElementById('c') as HTMLCanvasElement;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+if (!webglOk()) {
+  document.getElementById('gate')!.innerHTML = '<div class="g-fail"><span class="seal" lang="ja">砦</span><h3>WebGL is turned off or unsupported in this browser</h3><p>Use a current Chrome, Edge, Firefox or Safari with hardware acceleration on</p></div>';
+  throw new Error('WebGL unavailable');
+}
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance', stencil: false });
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -54,7 +62,14 @@ const cine = new ShaderPass(CinematicShader);
 cine.uniforms.res.value.set(innerWidth, innerHeight);
 composer.addPass(cine);
 let motes: Motes | null = null;
+const quality = new Quality(renderer, composer, bloom, () => G.sky?.sun);
+function applyUiScale() { document.documentElement.style.setProperty('--ui', String(uiScale())); }
+applyUiScale();
+let resizeT = 0;
 addEventListener('resize', () => {
+  // debounce: dragging a window edge fires dozens of these
+  clearTimeout(resizeT);
+  resizeT = window.setTimeout(() => { quality.apply(); applyUiScale(); }, 120);
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
   cine.uniforms.res.value.set(innerWidth, innerHeight);
@@ -62,7 +77,11 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
 });
 
-Object.assign(G, { scene, camera, renderer, hitstop: 0, running: false });
+Object.assign(G, { scene, camera, renderer, quality, hitstop: 0, running: false });
+// moving the window to a screen with another pixel density
+matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener?.('change', () => quality.apply());
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G.running = false; save(); document.body.insertAdjacentHTML('beforeend', '<div class="g-fail g-lost"><span class="seal" lang="ja">砦</span><h3>The graphics driver reset</h3><p>Your progress was saved</p><button class="pill solid" onclick="location.reload()">Reload</button></div>'); });
+document.addEventListener('visibilitychange', () => { const c = G.audio.ctx; if (!c) return; if (document.hidden) c.suspend(); else if (G.audio.master.gain.value > 0) c.resume(); });
 Input.init(canvas);
 if (import.meta.env.DEV) (window as unknown as { G: typeof G }).G = G;
 G.audio = new Sfx();
@@ -167,6 +186,8 @@ function enterGate(muted: boolean, auto = false) {
   btnN.classList.toggle('hidden', !hasSave());
 }
 btnSound.onclick = () => enterGate(false);
+// scrolling the landing screen carries straight on into the scroll story
+gate.addEventListener('wheel', (e) => { if (readyAt >= 0 && e.deltaY > 0) enterGate(false, true); }, { passive: true });
 btnMute.onclick = () => enterGate(true);
 boot();
 
@@ -285,6 +306,7 @@ let flowT = 0, saveT = 0, regionT = 0;
 function frame() {
   requestAnimationFrame(frame);
   const raw = Math.min(0.05, clock.getDelta());
+  quality.tick(raw);
   if (G.running) {
     const paused = G.ui.paused();
     if (!paused) step(raw);

@@ -22,7 +22,8 @@ export class Sfx {
 
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
-    const ctx = new AudioContext();
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const ctx = new AC();
     this.ctx = ctx;
     this.master = ctx.createGain();
     this.master.gain.value = 0.8;

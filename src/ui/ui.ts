@@ -159,6 +159,7 @@ export class UI {
         if (!this.confirmNew) { this.confirmNew = true; this.renderMenu(); break; }
         clearSave(); G.running = false; location.reload(); break;
       case 'sens': break;
+      case 'quality': G.quality.cycle(); this.renderMenu(); break;
     }
   }
 
@@ -193,7 +194,7 @@ export class UI {
         ${row('armorTier', 'Armour', `-${G.flags.armorTier * 12}% damage taken`)}`;
     } else if (m === 'pause') {
       el.innerHTML = `<div class="m-head"><h2>Paused</h2><span class="m-sub">Day ${G.time.day} · ${G.flags.siegesWon} sieges broken · ${G.flags.falls} falls</span></div>
-        <div class="col"><button data-a="resume">Resume</button><button data-a="save">Save game</button><button data-a="help">Controls</button>
+        <div class="col"><button data-a="resume">Resume</button><button data-a="save">Save game</button><button data-a="help">Controls</button><button data-a="quality">Graphics · ${G.quality.label}</button>
         <label class="sens">Mouse sensitivity <input type="range" min="0.3" max="2.5" step="0.1" value="${G.cam.sens}"></label>
         <button data-a="new" class="danger-btn">${this.confirmNew ? 'Click again: erase save and start over' : 'New game'}</button></div>`;
       const inp = el.querySelector('input')!;

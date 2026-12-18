@@ -75,6 +75,7 @@ export interface Game {
   running: boolean;
   titleMode?: boolean;
   forts: import('./game/forts').Forts;
+  quality: import('./core/quality').Quality;
 }
 
 export const G = {} as Game;

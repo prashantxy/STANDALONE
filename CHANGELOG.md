@@ -5,10 +5,27 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/index-B1lEIcFh.js 828.20 kB │ gzip: 228.33 kB
-- Built at commit `5994642` on 2026-12-18
+- Bundle: dist/assets/vendor-CMXTC-P9.js 22.15 kB │ gzip: 6.21 kB
+- Bundle: dist/assets/index-xLh3uexy.js 208.04 kB │ gzip: 74.29 kB
+- Bundle: dist/assets/three-CYiuQ55a.js 600.75 kB │ gzip: 149.48 kB
+- Built at commit `aedf457` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `aedf457` · Unslop the UI: quiet ink chrome, one vermilion accent, hanko seal signature
+
+Audit fixes across gate, intro cards, HUD and menus:
+- Removed red glows (HP bar, crosshair, loader, contested bar, kanji cards) and the glowing-dot logo
+- Pills replaced by 8px controls, keycaps and flat tags; radius by size
+- Warm sumi neutral ramp, three text roles, vermilion shu accent instead of neon red
+- Sentence case everywhere: HUD statuses, map label, region titles; '!!' counter becomes 'Lost'
+- Weights 400/500 for Latin, 700 kept only for Japanese display; no uppercase tracked labels
+- 4px spacing grid, one easing curve, named transitions instead of 'all'
+- Hanko seal (砦, 高) as the single signature: brand mark, player crest, active weapon key
+- lang=ja on Japanese text with strict line breaking; Food/Aethershard read Rice/Sunstone
+
+Process from unslop by @heydamir (CC BY 4.0).
+
 
 ### 2026-12-18 · `5994642` · Gate: drop the fill inside the sound button; countdown text only
 

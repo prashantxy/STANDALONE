@@ -234,3 +234,17 @@ body.titling #ui::before { display: none; }
 .lg.ally { background: var(--steel); }
 
 /* unslop pass after @heydamir's unslop (CC BY 4.0) */
+
+/* ---------- screen fitting: one scale from laptop to 4K ---------- */
+#ui > .panel, #ui > .alerts, #ui > .compass, #ui > .prompt, #ui > .lockhint, #ui > .menu, #ui > .buildhint, #ui > .savedtag, .letterbox .cine,
+.g-bar, .g-vert, .g-vert-en, .g-title, .g-strip, .g-load,
+.t-brand, .t-count, .t-index, .t-scrollhint, .tcard { zoom: var(--ui, 1); }
+#gate.gone, #gate.gone * { pointer-events: none !important; }
+@media (max-height: 760px) { .g-title { bottom: 168px; } .g-strip { min-height: 128px; padding: 24px 32px; } }
+@media (min-aspect-ratio: 21/9) { .ch { padding-left: max(48px, 8vw); } .objective { left: max(40px, 4vw); } }
+
+/* ---------- unsupported / lost graphics ---------- */
+.g-fail { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; background: var(--page); color: var(--ink); pointer-events: auto; }
+.g-fail h3 { font-size: 20px; font-weight: 500; }
+.g-fail p { color: var(--dim); font-size: 14px; }
+.g-fail .pill { margin-top: 12px; }
