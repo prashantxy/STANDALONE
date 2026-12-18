@@ -33,9 +33,9 @@ type Key = { t: number; top: number; hor: number; sun: number; sunI: number; amb
 // t: 0 dawn, .25 noon, .5 dusk, .75 midnight
 const KEYS: Key[] = [
   { t: 0.0, top: 0x2b3446, hor: 0x8a6a58, sun: 0xffa070, sunI: 0.9, amb: 0.42, fog: 0x5a5250 },
-  { t: 0.1, top: 0x40546c, hor: 0x9aa0a0, sun: 0xffd7aa, sunI: 1.9, amb: 0.55, fog: 0x7c8286 },
-  { t: 0.3, top: 0x4a5e78, hor: 0xa3a9ab, sun: 0xfff1dc, sunI: 2.3, amb: 0.6, fog: 0x868d92 },
-  { t: 0.44, top: 0x3a4660, hor: 0xa07f68, sun: 0xffb27a, sunI: 1.6, amb: 0.5, fog: 0x7a6a62 },
+  { t: 0.1, top: 0x40546c, hor: 0x9aa0a0, sun: 0xffd7aa, sunI: 2.4, amb: 0.6, fog: 0x7c8286 },
+  { t: 0.3, top: 0x4a5e78, hor: 0xa3a9ab, sun: 0xfff1dc, sunI: 3.0, amb: 0.68, fog: 0x868d92 },
+  { t: 0.44, top: 0x3a4660, hor: 0xa07f68, sun: 0xffb27a, sunI: 2.2, amb: 0.55, fog: 0x7a6a62 },
   { t: 0.52, top: 0x1a1f30, hor: 0x6a3f36, sun: 0xff7040, sunI: 0.6, amb: 0.35, fog: 0x3c2f30 },
   { t: 0.6, top: 0x080b14, hor: 0x1d2330, sun: 0x8aa0d0, sunI: 0.45, amb: 0.22, fog: 0x161b24 },
   { t: 0.75, top: 0x05070d, hor: 0x141a26, sun: 0x8aa0d0, sunI: 0.5, amb: 0.2, fog: 0x10141c },
@@ -136,7 +136,7 @@ export class Sky {
     this.sun.target.position.copy(focus);
     this.sun.color.copy(u.sunCol.value);
     this.sun.intensity = lerp(a.sunI, b.sunI, k) * (1 - gloom * 0.6);
-    this.hemi.intensity = lerp(a.amb, b.amb, k) * 1.15;
+    this.hemi.intensity = lerp(a.amb, b.amb, k) * 1.7;
     this.hemi.color.copy(u.top.value).lerp(new THREE.Color(0x9aa8b8), 0.5);
     this.hemi.groundColor.setHex(0x2a241e).multiplyScalar(1 - this.night * 0.6);
     this.fog.density = 0.0065 + this.night * 0.004 + this.rainAmt * 0.006 + this.mistAmt * 0.014 + this.dangerTint * 0.003;

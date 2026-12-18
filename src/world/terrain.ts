@@ -136,9 +136,10 @@ export function buildTerrain(detail: { map: THREE.Texture; normal: THREE.Texture
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
   const c = new THREE.Color();
-  const grass = new THREE.Color(0x2f3826), dry = new THREE.Color(0x4a4732), moss = new THREE.Color(0x26301f);
-  const dirt = new THREE.Color(0x3b3025), road = new THREE.Color(0x4a3f33), rock = new THREE.Color(0x4f5052);
-  const snow = new THREE.Color(0x9ea4ab), ash = new THREE.Color(0x29241f), court = new THREE.Color(0x433a2f);
+  // valley in early autumn: green grass, straw-gold patches, pale gravel in the castle courtyards
+  const grass = new THREE.Color(0x56683a), dry = new THREE.Color(0x8a7a48), moss = new THREE.Color(0x3f5530);
+  const dirt = new THREE.Color(0x6a5640), road = new THREE.Color(0x8c7c62), rock = new THREE.Color(0x77787a);
+  const snow = new THREE.Color(0xd8dde2), ash = new THREE.Color(0x3a332c), court = new THREE.Color(0x9b9282);
   const tmp = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
@@ -156,6 +157,7 @@ export function buildTerrain(detail: { map: THREE.Texture; normal: THREE.Texture
     c.lerp(snow, smooth(52, 64, h) * (1 - smooth(0.9, 1.3, sl)));
     if (Math.hypot(x - 120, z - 125) < 34) c.lerp(ash, 0.75 * (1 - smooth(18, 34, Math.hypot(x - 120, z - 125))));
     if (Math.abs(x) < 29 && Math.abs(z) < 29) c.lerp(court, 0.75);
+    for (const f of FORT_SITES) { const d = Math.hypot(x - f.x, z - f.z); if (d < FORT_HALF + 2) c.lerp(court, 0.8 * (1 - smooth(FORT_HALF - 2, FORT_HALF + 2, d))); }
     c.multiplyScalar(0.85 + 0.15 * noise2(x * 0.3, z * 0.3) + 0.08);
     colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
   }

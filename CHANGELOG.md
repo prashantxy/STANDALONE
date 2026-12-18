@@ -5,10 +5,13 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/index-CVX-y8TH.js 821.44 kB │ gzip: 225.85 kB
-- Built at commit `1e37ca9` on 2026-12-18
+- Bundle: dist/assets/index-D5alYAyF.js 821.52 kB │ gzip: 225.88 kB
+- Built at commit `d6045e9` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `d6045e9` · Changelog: verified castle capture, retainers, and clan raid in browser
+
 
 ### 2026-12-18 · `1e37ca9` · Fix intro skirmish units leaking into the game; post archers stay at their castle
 
