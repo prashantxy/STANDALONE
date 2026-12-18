@@ -5,10 +5,13 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/index-Cts3MOg6.js 825.27 kB │ gzip: 227.21 kB
-- Built at commit `3ca5663` on 2026-12-18
+- Bundle: dist/assets/index-Dn4po2Yq.js 828.25 kB │ gzip: 228.36 kB
+- Built at commit `9d4d035` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `9d4d035` · Samurai avatars: coloured odoshi lacing, crest variants (horns, antlers, crescent, kuwagata), chest mon, hakama
+
 
 ### 2026-12-18 · `3ca5663` · Valley dressing: cherry groves along the roads, torii and lanterns on every castle road
 

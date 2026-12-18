@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { CinematicShader, Motes } from './world/post';
-import { Intro, Skirmish } from './intro';
+import { Intro, Skirmish, Lineup } from './intro';
 import { Forts } from './game/forts';
 import { G, newFlags, isNight } from './state';
 import { Input } from './core/input';
@@ -71,7 +71,7 @@ G.explored = new Uint8Array(64 * 64);
 
 canvas.addEventListener('mousedown', () => {
   G.audio.init();
-  if (G.running && !Input.locked && !G.ui.menu) Input.lock();
+  if (G.running && !G.titleMode && !Input.locked && !G.ui.menu) Input.lock();
 });
 document.addEventListener('pointerlockchange', () => {
   if (G.running && !Input.locked && !G.ui.menu && !G.build.active) G.ui.open('pause');
@@ -88,30 +88,90 @@ const btnH = document.getElementById('btn-controls')!;
 const restart = sessionStorage.getItem('tls-restart');
 sessionStorage.removeItem('tls-restart');
 
-function enterGate(muted: boolean) {
-  G.audio.init();
-  G.audio.master.gain.value = muted ? 0 : 0.8;
-  gate.classList.add('gone');
-  setTimeout(() => {
+// Boot: the world loads behind the gate while a percentage counts up. At 100% the visitor
+// picks sound or silence; if they don't, the gate enters with music by itself.
+let lineup: Lineup | null = null;
+let intro: Intro | null = null;
+let skirmish: Skirmish | null = null;
+let gateOpen = true;
+let entered = false;
+const pctEl = gate.querySelector('.g-pct') as HTMLElement;
+const barEl = gate.querySelector('.g-load-bar i') as HTMLElement;
+const loadT = gate.querySelector('.g-load-t') as HTMLElement;
+const autoEl = gate.querySelector('.g-auto') as HTMLElement;
+const fillEl = gate.querySelector('#btn-sound .fill') as HTMLElement;
+const btnSound = document.getElementById('btn-sound') as HTMLButtonElement;
+const btnMute = document.getElementById('btn-mute') as HTMLButtonElement;
+let shown = 0, target = 0;
+const AUTO = 5;
+
+function setPct(v: number, text?: string) {
+  target = Math.max(target, v);
+  if (text) loadT.textContent = text;
+}
+function tickLoad(dt: number) {
+  shown += (target - shown) * Math.min(1, dt * 4) + dt * 6;
+  shown = Math.min(shown, target);
+  pctEl.textContent = String(Math.floor(shown)).padStart(3, '0');
+  barEl.style.width = `${shown}%`;
+}
+
+function boot() {
+  setPct(18, 'Raising the castles');
+  requestAnimationFrame(() => setTimeout(() => {
     try { startGame(load()); }
     catch (e) { console.error(e); clearSave(); location.reload(); return; }
     G.titleMode = true;
     document.body.classList.add('titling');
-    title.classList.remove('hidden');
-    intro = new Intro(title, camera);
-    skirmish = new Skirmish();
-    intro.mountButtons(document.getElementById('t-actions')!);
-    title.querySelector('.t-help')!.remove();
-    btnC.textContent = hasSave() ? `Continue · Day ${G.time.day}` : 'Begin';
-    btnN.classList.toggle('hidden', !hasSave());
-  }, 60);
+    setPct(72, 'Arming the clans');
+    lineup = new Lineup(camera, gate.querySelector('.g-tags') as HTMLElement);
+    renderer.compile(scene, camera);
+    setPct(100, 'Ready');
+  }, 30));
 }
-document.getElementById('btn-sound')!.onclick = () => enterGate(false);
-document.getElementById('btn-mute')!.onclick = () => enterGate(true);
-if (restart !== null) enterGate(restart === 'muted');
 
-let intro: Intro | null = null;
-let skirmish: Skirmish | null = null;
+let readyAt = -1;
+function gateTick(dt: number) {
+  tickLoad(dt);
+  if (shown >= 99.5 && readyAt < 0) {
+    readyAt = performance.now();
+    gate.classList.add('ready');
+    btnSound.disabled = btnMute.disabled = false;
+    (gate.querySelector('.g-load') as HTMLElement).style.opacity = '0';
+      }
+  if (readyAt >= 0 && !entered) {
+    const left = AUTO - (performance.now() - readyAt) / 1000;
+    fillEl.style.width = `${Math.min(100, (1 - left / AUTO) * 100)}%`;
+    autoEl.textContent = left > 0 ? `Entering with music in ${Math.ceil(left)}s` : '';
+    if (left <= 0) enterGate(false, true);
+  }
+}
+
+function enterGate(muted: boolean, auto = false) {
+  if (entered) return;
+  entered = true;
+  G.audio.init();
+  G.audio.master.gain.value = muted ? 0 : 0.8;
+  if (auto) {
+    // browsers hold sound until the first gesture: resume on whatever comes first
+    const wake = () => { G.audio.init(); ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) => removeEventListener(ev, wake)); };
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((ev) => addEventListener(ev, wake, { passive: true }));
+  }
+  gate.classList.add('gone');
+  gateOpen = false;
+  lineup?.dispose(); lineup = null;
+  title.classList.remove('hidden');
+  intro = new Intro(title, camera);
+  skirmish = new Skirmish();
+  intro.mountButtons(document.getElementById('t-actions')!);
+  title.querySelector('.t-help')?.remove();
+  btnC.textContent = hasSave() ? `Continue · Day ${G.time.day}` : 'Begin';
+  btnN.classList.toggle('hidden', !hasSave());
+}
+btnSound.onclick = () => enterGate(false);
+btnMute.onclick = () => enterGate(true);
+boot();
+
 btnC.onclick = () => {
   if (!G.running || !G.titleMode) return;
   G.titleMode = false;
@@ -230,7 +290,8 @@ function frame() {
   if (G.running) {
     const paused = G.ui.paused();
     if (!paused) step(raw);
-    if (G.titleMode) { intro?.update(performance.now()); if (!paused) skirmish?.update(raw); }
+    if (gateOpen) { gateTick(raw); lineup?.update(raw); }
+    else if (G.titleMode) { intro?.update(performance.now()); if (!paused) skirmish?.update(raw); }
     cine.uniforms.time.value = performance.now() / 1000;
     const hurt = G.player ? Math.max(0, 1 - G.player.hp / G.player.maxHp - 0.5) * 1.6 : 0;
     cine.uniforms.danger.value = Math.min(1, (G.sky?.dangerTint ?? 0) * 0.5 + hurt);

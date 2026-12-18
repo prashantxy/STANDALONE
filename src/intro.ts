@@ -5,6 +5,8 @@ import { clamp, smooth } from './core/util';
 import { G } from './state';
 import { Soldier } from './actors/soldier';
 import { spawnEnemy, Enemy } from './actors/enemy';
+import { Humanoid, Look, WeaponKind } from './actors/humanoid';
+import { clanLook } from './world/materials';
 
 /**
  * Scroll-driven title sequence. Lenis smooths the scroll; scroll progress drives a
@@ -135,5 +137,67 @@ export class Skirmish {
     for (const e of G.enemies) if (e.tag === 'intro') { e.dispose(); e.removed = true; }
     G.soldiers = G.soldiers.filter((s) => !s.intro);
     G.enemies = G.enemies.filter((e) => e.tag !== 'intro');
+  }
+}
+
+/** Five samurai standing for the camera at Takamine's gate, like a portrait of the clans. */
+export class Lineup {
+  figs: { h: Humanoid; x: number; z: number; label: string; jp: string }[] = [];
+  key: THREE.PointLight;
+  rim: THREE.PointLight;
+  t = 0;
+  base: number;
+  private tags: HTMLElement[] = [];
+  private v = new THREE.Vector3();
+  constructor(private camera: THREE.PerspectiveCamera, tagHost: HTMLElement) {
+    const z = 41;
+    this.base = heightAt(0, z);
+    const roster: [Look, string, string, WeaponKind][] = [
+      [{ ...clanLook('aoba', true), helm: 'kabuto', samurai: true, trim: 0xb89a5a }, 'Aoba', '青葉', 'spear'],
+      [{ ...clanLook('kurenai', true), helm: 'kabuto', samurai: true, trim: 0xc8902a }, 'Kurenai', '紅', 'axe'],
+      [{ ...clanLook('player', true), armor: 0x141b30, helm: 'kabuto', samurai: true, trim: 0xc89a48, cloak: true, cloakColor: 0x7a1a14 }, 'Takamine · You', '高峰', 'sword'],
+      [{ ...clanLook('kageyama', true), helm: 'kabuto', samurai: true, trim: 0x8a80a8 }, 'Kageyama', '影山', 'cleaver'],
+      [{ ...clanLook('kurenai'), armor: 0x1e1a18, helm: 'oni', samurai: true, scale: 1.18, bulk: 1.25 }, 'Oni', '鬼', 'maul'],
+    ];
+    roster.forEach(([look, label, jp, w], i) => {
+      const h = new Humanoid(look);
+      h.setWeapon(w);
+      const x = (i - 2) * 1.55;
+      const fz = z + (i === 2 ? 0.4 : -Math.abs(i - 2) * 0.15);
+      h.root.position.set(x, heightAt(x, fz), fz);
+      h.root.rotation.y = (2 - i) * 0.06;
+      G.scene.add(h.root);
+      this.figs.push({ h, x, z: fz, label, jp });
+      const tag = document.createElement('div');
+      tag.className = 'g-tag';
+      tag.innerHTML = `<i>${jp}</i>${label}`;
+      tagHost.appendChild(tag);
+      this.tags.push(tag);
+    });
+    // a warm key from the front-left and a cool rim from behind, like a studio portrait
+    this.key = new THREE.PointLight(0xffd2a0, 22, 14, 1.6);
+    this.key.position.set(-3, this.base + 3.2, z + 4.5);
+    this.rim = new THREE.PointLight(0x7fa8ff, 16, 12, 1.6);
+    this.rim.position.set(2, this.base + 3, z - 3);
+    G.scene.add(this.key, this.rim);
+  }
+  update(dt: number) {
+    this.t += dt;
+    for (const [i, f] of this.figs.entries()) f.h.update(dt, 'idle', (this.t * 0.3 + i * 0.17) % 1, 0);
+    const c = this.camera;
+    c.position.set(Math.sin(this.t * 0.12) * 0.9, this.base + 1.45 + Math.sin(this.t * 0.2) * 0.05, 48.6 - Math.sin(this.t * 0.07) * 0.4);
+    c.lookAt(0, this.base + 1.25, 40.5);
+    c.fov = 34; c.updateProjectionMatrix();
+    // name tags float above each helmet
+    this.figs.forEach((f, i) => {
+      this.v.set(f.x, f.h.root.position.y + 2.35 * f.h.scale, f.z).project(c);
+      this.tags[i].style.left = `${(this.v.x * 0.5 + 0.5) * innerWidth}px`;
+      this.tags[i].style.top = `${(-this.v.y * 0.5 + 0.5) * innerHeight - 26}px`;
+    });
+  }
+  dispose() {
+    for (const f of this.figs) G.scene.remove(f.h.root);
+    G.scene.remove(this.key, this.rim);
+    this.tags.forEach((t) => t.remove());
   }
 }
