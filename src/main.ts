@@ -55,6 +55,7 @@ addEventListener('resize', () => {
 
 Object.assign(G, { scene, camera, renderer, hitstop: 0, running: false });
 Input.init(canvas);
+if (import.meta.env.DEV) (window as unknown as { G: typeof G }).G = G;
 G.audio = new Sfx();
 G.ui = new UI();
 G.explored = new Uint8Array(64 * 64);

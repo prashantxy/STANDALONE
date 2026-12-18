@@ -64,16 +64,17 @@ export function floorAt(x: number, z: number, f: Faction) {
 }
 
 /** Can an entity with feet at y stand at (x,z)? */
-export function canStand(x: number, z: number, y: number, f: Faction) {
+export function canStand(x: number, z: number, y: number, f: Faction, edge = false) {
   const k = idxOf(x, z);
   if (k < 0) return false;
-  if (G.nav.block[k]) return false;
+  // steep ground only blocks the body's centre, so narrow passes stay walkable
+  if (G.nav.block[k] === 1 || (G.nav.block[k] === 2 && !edge)) return false;
   return floorAt(x, z, f) <= y + STEP;
 }
 
 const OFFS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
 function fits(x: number, z: number, y: number, f: Faction, r: number) {
-  for (const [ox, oz] of OFFS) if (!canStand(x + ox * r, z + oz * r, y, f)) return false;
+  for (const [ox, oz] of OFFS) if (!canStand(x + ox * r, z + oz * r, y, f, ox !== 0 || oz !== 0)) return false;
   return true;
 }
 
