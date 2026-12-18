@@ -7,6 +7,9 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { CinematicShader, Motes } from './world/post';
 import { Intro, Skirmish, Lineup } from './intro';
 import { Quality, uiScale } from './core/quality';
+import { icon, LOGO } from './ui/icons';
+document.querySelectorAll<HTMLElement>('.brand-mark').forEach((e) => (e.innerHTML = LOGO));
+document.querySelectorAll<HTMLElement>('[data-ic]').forEach((e) => e.outerHTML = icon(e.dataset.ic!, 18));
 import { Forts } from './game/forts';
 import { G, newFlags, isNight } from './state';
 import { Input } from './core/input';
@@ -41,7 +44,7 @@ const DAY_LENGTH = 420; // seconds for a full day-night cycle
 // ---------- renderer ----------
 const canvas = document.getElementById('c') as HTMLCanvasElement;
 if (!webglOk()) {
-  document.getElementById('gate')!.innerHTML = '<div class="g-fail"><span class="seal" lang="ja">砦</span><h3>WebGL is turned off or unsupported in this browser</h3><p>Use a current Chrome, Edge, Firefox or Safari with hardware acceleration on</p></div>';
+  document.getElementById('gate')!.innerHTML = '<div class="g-fail">' + LOGO + '<h3>WebGL is turned off or unsupported in this browser</h3><p>Use a current Chrome, Edge, Firefox or Safari with hardware acceleration on</p></div>';
   throw new Error('WebGL unavailable');
 }
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: devicePixelRatio < 1.5, powerPreference: 'high-performance', stencil: false });
@@ -80,7 +83,7 @@ addEventListener('resize', () => {
 Object.assign(G, { scene, camera, renderer, quality, hitstop: 0, running: false });
 // moving the window to a screen with another pixel density
 matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener?.('change', () => quality.apply());
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G.running = false; save(); document.body.insertAdjacentHTML('beforeend', '<div class="g-fail g-lost"><span class="seal" lang="ja">砦</span><h3>The graphics driver reset</h3><p>Your progress was saved</p><button class="pill solid" onclick="location.reload()">Reload</button></div>'); });
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); G.running = false; save(); document.body.insertAdjacentHTML('beforeend', '<div class="g-fail g-lost">' + LOGO + '<h3>The graphics driver reset</h3><p>Your progress was saved</p><button class="pill solid" onclick="location.reload()">Reload</button></div>'); });
 document.addEventListener('visibilitychange', () => { const c = G.audio.ctx; if (!c) return; if (document.hidden) c.suspend(); else if (G.audio.master.gain.value > 0) c.resume(); });
 Input.init(canvas);
 if (import.meta.env.DEV) (window as unknown as { G: typeof G }).G = G;

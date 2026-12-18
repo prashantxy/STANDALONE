@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Last Stronghold</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="theme-color" content="#12110f" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400&family=Noto+Serif+JP:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
@@ -12,29 +14,25 @@
   <canvas id="c"></canvas>
   <div id="ui"></div>
   <div id="gate">
-    <div class="g-bar"><span class="g-brand"><span class="seal" lang="ja">砦</span>The Last Stronghold</span><span class="g-note">Best with headphones</span></div>
+    <div class="g-bar"><span class="g-brand"><span class="brand-mark"></span>The Last Stronghold</span><span class="g-note">Best with headphones</span></div>
     <div class="g-vert" lang="ja">最後の砦</div>
-    <div class="g-vert-en">STRONGHOLD</div>
     <div class="g-tags"></div>
     <div class="g-load"><span class="g-pct">000</span><span class="g-pct-s">%</span><div class="g-load-bar"><i></i></div><div class="g-load-t">Raising the castles</div></div>
-    <div class="g-title">
-      <div><span>The Last Stronghold</span></div>
-      <div><span>Nine castles, one sword</span></div>
-    </div>
     <div class="g-strip">
       <div class="g-copy">
+        <h1>The Last Stronghold</h1>
         <h3>Lead your squad, take nine clan castles and hold your own</h3>
-        <p>Third-person action · 3 clans · 9 castles · Plays in the browser</p>
+        <p>Third-person action · 3 clans · 9 castles</p>
       </div>
       <div class="g-enter">
-        <button id="btn-sound" class="pill solid" disabled><span>Enter with sound</span></button>
-        <button id="btn-mute" class="pill" disabled><span>Enter muted</span></button>
+        <button id="btn-sound" class="pill solid" disabled><i data-ic="sound"></i><span>Enter with sound</span></button>
+        <button id="btn-mute" class="pill" disabled><i data-ic="mute"></i><span>Enter muted</span></button>
         <div class="g-auto"></div>
       </div>
     </div>
   </div>
   <div id="title" class="hidden">
-    <div class="t-brand"><span class="seal" lang="ja">砦</span>The Last Stronghold<span class="jp-s" lang="ja">最後の砦</span></div>
+    <div class="t-brand"><span class="brand-mark"></span>The Last Stronghold<span class="jp-s" lang="ja">最後の砦</span></div>
     <div class="t-count"><b>00</b> / 06</div>
     <nav class="t-index"></nav>
     <div class="t-scrollhint">Scroll</div>

@@ -5,12 +5,26 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/vendor-CMXTC-P9.js 22.15 kB │ gzip: 6.21 kB
-- Bundle: dist/assets/index-B96rgAro.js 209.57 kB │ gzip: 74.93 kB
+- Bundle: dist/assets/vendor-nubnssWw.js 27.69 kB │ gzip: 8.22 kB
+- Bundle: dist/assets/index-xcFacfD2.js 211.19 kB │ gzip: 75.64 kB
 - Bundle: dist/assets/three-BCqazXWF.js 601.53 kB │ gzip: 149.68 kB
-- Built at commit `7d308f7` on 2026-12-18
+- Built at commit `9ccfd18` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `9ccfd18` · Moonlit nights: brighter moon key, blue sky fill, thinner night fog, exposure adapts after dark
+
+
+### 2026-12-18 · `51e229b` · Ambient light from the live sky: environment probe, ground bounce, cleaner dusk and night
+
+- The sky dome is re-captured into a PMREM environment every 1.5s as the day turns (sun disc
+  and stars left out so the key light isn't counted twice), with a sunlit ground disc below for
+  bounce. Metals (katana, iron, gold shachi) now reflect the sky instead of reading black
+- Hemisphere light reduced to a soft moonlit fill; the old x1.7 boost is gone
+- Day keys re-graded: cooler blue zenith, cleaner horizon, dusk amber instead of muddy red-brown,
+  night fog blue-grey
+- Torches glow faintly by day and carry the warm pools at night
+
 
 ### 2026-12-18 · `7d308f7` · Arrow keys move the samurai alongside WASD
 

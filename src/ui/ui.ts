@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { G, RES_KEYS, RES_NAMES, canAfford, spend, costText, isNight, Res } from '../state';
 import { Input } from '../core/input';
 import { BUILD_ORDER, DEFS } from '../fortress/structures';
+import { icon } from './icons';
 import { SOLDIERS, SoldierKind, recruit, soldierCap, orderAll, Order } from '../actors/soldier';
 import { WEAPONS } from '../actors/player';
 import { REGIONS, HALF, heightAt, slopeAt, roadDist } from '../world/terrain';
@@ -67,6 +68,7 @@ export class UI {
   // ---------- notifications ----------
   alert(text: string, urgent = false) {
     const el = h('div', `alert${urgent ? ' urgent' : ''}`, text);
+    if (urgent) el.insertAdjacentHTML('afterbegin', icon('alert'));
     this.els.alerts.prepend(el);
     this.alerts.unshift({ el, t: urgent ? 6 : 4 });
     while (this.alerts.length > 5) { const a = this.alerts.pop()!; a.el.remove(); }
@@ -168,7 +170,7 @@ export class UI {
     const el = this.els.menu;
     if (!m) return;
     if (m === 'build') {
-      el.innerHTML = `<div class="m-head"><h2>Fortify</h2><span class="m-sub">Aim with the camera, place with LMB. Builds faster when you stand near.</span><button class="x" data-a="close">×</button></div>
+      el.innerHTML = `<div class="m-head"><h2>Fortify</h2><span class="m-sub">Aim with the camera, place with LMB. Builds faster when you stand near.</span><button class="x" data-a="close" aria-label="Close">${icon('close')}</button></div>
         <div class="cards">${BUILD_ORDER.map((k) => { const d = DEFS[k]; const ok = canAfford(d.cost);
           return `<button class="card ${ok ? '' : 'poor'}" data-a="build" data-v="${k}"><b>${d.name}</b><span>${d.desc}</span><em>${costText(d.cost)}</em><small>HP ${d.hp[0]}${d.up.length ? ` · up to Lv ${d.up.length + 1}` : ''}</small></button>`; }).join('')}</div>
         <div class="m-foot">Damaged or ruined sections: walk up and press <kbd>E</kbd> to repair or rebuild. <kbd>U</kbd> upgrades.</div>`;
@@ -177,7 +179,7 @@ export class UI {
       const cap = soldierCap();
       const counts = Object.keys(SOLDIERS).map((k) => [k, alive.filter((s) => s.kind === k)] as const);
       const orders: Order[] = G.flags.owner === 'player' ? ['gate', 'keep', 'walls', 'follow'] : ['camp', 'follow'];
-      el.innerHTML = `<div class="m-head"><h2>${G.flags.owner === 'player' ? 'Muster' : 'Rally the Survivors'}</h2><span class="m-sub">${alive.length} / ${cap} soldiers · capacity grows with barracks and rescued survivors</span><button class="x" data-a="close">×</button></div>
+      el.innerHTML = `<div class="m-head"><h2>${G.flags.owner === 'player' ? 'Muster' : 'Rally the Survivors'}</h2><span class="m-sub">${alive.length} / ${cap} soldiers · capacity grows with barracks and rescued survivors</span><button class="x" data-a="close" aria-label="Close">${icon('close')}</button></div>
         <div class="cards">${(Object.keys(SOLDIERS) as SoldierKind[]).map((k) => { const d = SOLDIERS[k]; const ok = canAfford(d.cost) && alive.length < cap;
           return `<button class="card ${ok ? '' : 'poor'}" data-a="recruit" data-v="${k}"><b>${d.name}</b><span>${d.desc}</span><em>${costText(d.cost)}</em><small>HP ${d.hp} · DMG ${d.dmg}</small></button>`; }).join('')}</div>
         <h3>Orders</h3><div class="orders">${orders.map((o) => `<button data-a="order" data-v="${o}">${ORDER_LABEL[o]}</button>`).join('')}</div>
@@ -189,20 +191,20 @@ export class UI {
         const cost = SMITH_COSTS[t];
         return `<div class="smith-row"><div><b>${label} · Tier ${ROMAN[t + 1]}</b><span>${effect}</span></div>${cost ? `<button data-a="smith" data-v="${kind}" class="${canAfford(cost) && lvl >= t + 1 ? '' : 'poor'}">Forge tier ${ROMAN[t + 2]} · ${costText(cost)}${lvl < t + 1 ? ` (needs forge Lv ${t + 1})` : ''}</button>` : '<button class="poor">Mastered</button>'}</div>`;
       };
-      el.innerHTML = `<div class="m-head"><h2>The Forge</h2><span class="m-sub">Forge level ${lvl}</span><button class="x" data-a="close">×</button></div>
+      el.innerHTML = `<div class="m-head"><h2>The Forge</h2><span class="m-sub">Forge level ${lvl}</span><button class="x" data-a="close" aria-label="Close">${icon('close')}</button></div>
         ${row('weaponTier', 'Weapons', `+${G.flags.weaponTier * 25}% damage with every weapon`)}
         ${row('armorTier', 'Armour', `-${G.flags.armorTier * 12}% damage taken`)}`;
     } else if (m === 'pause') {
       el.innerHTML = `<div class="m-head"><h2>Paused</h2><span class="m-sub">Day ${G.time.day} · ${G.flags.siegesWon} sieges broken · ${G.flags.falls} falls</span></div>
-        <div class="col"><button data-a="resume">Resume</button><button data-a="save">Save game</button><button data-a="help">Controls</button><button data-a="quality">Graphics · ${G.quality.label}</button>
+        <div class="col"><button data-a="resume">${icon('resume')}Resume</button><button data-a="save">${icon('save')}Save game</button><button data-a="help">${icon('controls')}Controls</button><button data-a="quality">${icon('graphics')}Graphics<span class="btn-meta">${G.quality.label}</span></button>
         <label class="sens">Mouse sensitivity <input type="range" min="0.3" max="2.5" step="0.1" value="${G.cam.sens}"></label>
-        <button data-a="new" class="danger-btn">${this.confirmNew ? 'Click again: erase save and start over' : 'New game'}</button></div>`;
+        <button data-a="new" class="danger-btn">${icon('restart')}${this.confirmNew ? 'Click again: erase save and start over' : 'New game'}</button></div>`;
       const inp = el.querySelector('input')!;
       inp.oninput = () => { G.cam.sens = Number(inp.value); };
     } else if (m === 'help') {
       el.innerHTML = `<div class="m-head"><h2>Controls</h2><button class="x" data-a="back">×</button></div>${HELP}<div class="m-foot"><button data-a="back">Back</button></div>`;
     } else if (m === 'map') {
-      el.innerHTML = `<div class="m-head"><h2>The Marches</h2><span class="m-sub">Only what you have seen is drawn</span><button class="x" data-a="close">×</button></div><canvas width="660" height="660"></canvas><div class="legend"><span class="lg you"></span>You <span class="lg obj"></span>Objective <span class="lg res"></span>Resource <span class="lg foe"></span>Enemy <span class="lg ally"></span>Soldier</div>`;
+      el.innerHTML = `<div class="m-head"><h2>The Marches</h2><span class="m-sub">Only what you have seen is drawn</span><button class="x" data-a="close" aria-label="Close">${icon('close')}</button></div><canvas width="660" height="660"></canvas><div class="legend"><span class="lg you"></span>You <span class="lg obj"></span>Objective <span class="lg res"></span>Resource <span class="lg foe"></span>Enemy <span class="lg ally"></span>Soldier</div>`;
       this.drawMap();
     }
     this.wire();
@@ -304,7 +306,7 @@ export class UI {
     const wEl = els.vitals.querySelector('.weapons') as HTMLElement;
     if (wEl.dataset.k !== wHtml) { wEl.innerHTML = wHtml; wEl.dataset.k = wHtml; }
     // resources
-    const rHtml = RES_KEYS.map((k) => `<div><i style="background:${RES_COLORS[k]}"></i><b>${Math.floor(G.res[k])}</b><span>${RES_NAMES[k]}</span></div>`).join('');
+    const rHtml = RES_KEYS.map((k) => `<div><b>${Math.floor(G.res[k])}</b><span>${RES_NAMES[k]}</span>${icon(k)}</div>`).join('');
     if (els.res.dataset.k !== rHtml) { els.res.innerHTML = rHtml; els.res.dataset.k = rHtml; }
     // objective
     const q = G.quests.current;
@@ -344,7 +346,7 @@ export class UI {
     (els.fort.querySelector('.ft-time') as HTMLElement).textContent = `Day ${G.time.day} · ${tod} ${String(hours).padStart(2, '0')}:00 · ${G.sky.weather} · ${line}`;
     // army
     const alive = G.soldiers.filter((s) => !s.dead);
-    const aHtml = `<b>${alive.length}/${soldierCap()}</b> soldiers · <b>${G.workers.length}</b> survivors<div class="keys"><span><kbd>B</kbd>Build</span><span><kbd>T</kbd>Troops</span><span><kbd>F</kbd>Follow</span><span><kbd>M</kbd>Map</span><span><kbd>H</kbd>Help</span></div>`;
+    const aHtml = `<b>${alive.length}/${soldierCap()}</b> soldiers · <b>${G.workers.length}</b> survivors<div class="keys"><span>${icon('build')}Build<kbd>B</kbd></span><span>${icon('troops')}Troops<kbd>T</kbd></span><span>${icon('squad')}Follow<kbd>F</kbd></span><span>${icon('map')}Map<kbd>M</kbd></span><span>${icon('help')}Help<kbd>H</kbd></span></div>`;
     if (els.army.dataset.k !== aHtml) { els.army.innerHTML = aHtml; els.army.dataset.k = aHtml; }
     // prompt
     const it = G.interact;
