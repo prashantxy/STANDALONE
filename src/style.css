@@ -46,7 +46,6 @@ kbd { font-family: var(--mono); font-size: 10px; padding: 1px 5px; border: 1px s
 .g-enter .pill span { position: relative; z-index: 1; }
 .g-enter .pill.solid { background: rgba(236,232,225,.08); color: var(--ink); border-color: rgba(236,232,225,.45); }
 .g-enter .pill:disabled { opacity: .35; cursor: default; }
-.g-enter .pill .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: #c8281e; z-index: 0; }
 .g-auto { width: 100%; text-align: right; font-family: var(--mono); font-size: 10.5px; color: var(--faint); min-height: 14px; }
 .g-load { position: absolute; right: 40px; top: 74px; text-align: right; z-index: 2; transition: opacity .8s; }
 .g-pct { font-family: var(--mono); font-size: 64px; line-height: 1; color: var(--ink); text-shadow: 0 2px 30px rgba(0,0,0,.5); }

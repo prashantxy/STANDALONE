@@ -99,7 +99,6 @@ const pctEl = gate.querySelector('.g-pct') as HTMLElement;
 const barEl = gate.querySelector('.g-load-bar i') as HTMLElement;
 const loadT = gate.querySelector('.g-load-t') as HTMLElement;
 const autoEl = gate.querySelector('.g-auto') as HTMLElement;
-const fillEl = gate.querySelector('#btn-sound .fill') as HTMLElement;
 const btnSound = document.getElementById('btn-sound') as HTMLButtonElement;
 const btnMute = document.getElementById('btn-mute') as HTMLButtonElement;
 let shown = 0, target = 0;
@@ -141,7 +140,6 @@ function gateTick(dt: number) {
       }
   if (readyAt >= 0 && !entered) {
     const left = AUTO - (performance.now() - readyAt) / 1000;
-    fillEl.style.width = `${Math.min(100, (1 - left / AUTO) * 100)}%`;
     autoEl.textContent = left > 0 ? `Entering with music in ${Math.ceil(left)}s` : '';
     if (left <= 0) enterGate(false, true);
   }

@@ -5,10 +5,18 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/index-Dn4po2Yq.js 828.25 kB │ gzip: 228.36 kB
-- Built at commit `9d4d035` on 2026-12-18
+- Bundle: dist/assets/index-BKatdtAe.js 828.16 kB │ gzip: 228.33 kB
+- Built at commit `f06f9f5` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `f06f9f5` · Landing gate: live samurai lineup, loading percentage, auto-enter with music, dark editorial theme
+
+- World boots behind the gate; five clan samurai pose at Takamine's gate with key and rim light
+- 0-100% loader tracks the real build; buttons unlock at 100%
+- If nobody picks within 5s, it enters with music (resumes on first gesture if the browser holds audio)
+- Editorial layout after Enjin's Samurai Avatar page, kept dark: vertical kanji, stacked title blocks, name tags
+
 
 ### 2026-12-18 · `9d4d035` · Samurai avatars: coloured odoshi lacing, crest variants (horns, antlers, crescent, kuwagata), chest mon, hakama
 
