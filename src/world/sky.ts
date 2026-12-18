@@ -15,6 +15,11 @@ void main(){
   vec3 col = mix(horizon, top, pow(y, 0.55));
   if (d.y < 0.0) col = horizon * 0.8;
   float s = max(dot(d, sunDir), 0.0);
+#ifdef ENV
+  // the lighting probe leaves out the sun disc and stars: the directional light already carries them
+  col += sunCol * (pow(s, 12.0) * 0.35 + pow(s, 3.0) * 0.12);
+  gl_FragColor = vec4(col, 1.0); return;
+#endif
   col += sunCol * (pow(s, 600.0) * 3.0 + pow(s, 12.0) * 0.35 + pow(s, 3.0) * 0.12);
   float m = max(dot(d, moonDir), 0.0);
   col += vec3(0.75,0.8,0.9) * (smoothstep(0.9993, 0.9996, m) * 1.4 + pow(m, 40.0) * 0.08) * stars;
@@ -32,15 +37,15 @@ void main(){
 type Key = { t: number; top: number; hor: number; sun: number; sunI: number; amb: number; fog: number };
 // t: 0 dawn, .25 noon, .5 dusk, .75 midnight
 const KEYS: Key[] = [
-  { t: 0.0, top: 0x2b3446, hor: 0x8a6a58, sun: 0xffa070, sunI: 0.9, amb: 0.42, fog: 0x5a5250 },
-  { t: 0.1, top: 0x40546c, hor: 0x9aa0a0, sun: 0xffd7aa, sunI: 2.4, amb: 0.6, fog: 0x7c8286 },
-  { t: 0.3, top: 0x4a5e78, hor: 0xa3a9ab, sun: 0xfff1dc, sunI: 3.0, amb: 0.68, fog: 0x868d92 },
-  { t: 0.44, top: 0x3a4660, hor: 0xa07f68, sun: 0xffb27a, sunI: 2.2, amb: 0.55, fog: 0x7a6a62 },
-  { t: 0.52, top: 0x1a1f30, hor: 0x6a3f36, sun: 0xff7040, sunI: 0.6, amb: 0.35, fog: 0x3c2f30 },
-  { t: 0.6, top: 0x080b14, hor: 0x1d2330, sun: 0x8aa0d0, sunI: 0.45, amb: 0.22, fog: 0x161b24 },
-  { t: 0.75, top: 0x05070d, hor: 0x141a26, sun: 0x8aa0d0, sunI: 0.5, amb: 0.2, fog: 0x10141c },
-  { t: 0.92, top: 0x0b1020, hor: 0x2a2a34, sun: 0x8aa0d0, sunI: 0.4, amb: 0.24, fog: 0x1c1e26 },
-  { t: 1.0, top: 0x2b3446, hor: 0x8a6a58, sun: 0xffa070, sunI: 0.9, amb: 0.42, fog: 0x5a5250 },
+  { t: 0.0, top: 0x2d3650, hor: 0x9a7a70, sun: 0xffa878, sunI: 1.0, amb: 0.42, fog: 0x6a6470 },
+  { t: 0.1, top: 0x3e5878, hor: 0xa6aeb4, sun: 0xffdcb4, sunI: 2.5, amb: 0.6, fog: 0x7e888f },
+  { t: 0.3, top: 0x4a6488, hor: 0xb0b8bd, sun: 0xfff3e2, sunI: 3.0, amb: 0.68, fog: 0x8a939a },
+  { t: 0.44, top: 0x3a4a68, hor: 0xb48a6c, sun: 0xffb070, sunI: 2.3, amb: 0.55, fog: 0x7c7270 },
+  { t: 0.52, top: 0x1c2440, hor: 0x7e5448, sun: 0xff8048, sunI: 0.8, amb: 0.38, fog: 0x3e3a48 },
+  { t: 0.6, top: 0x0a0e1a, hor: 0x1e2636, sun: 0x9ab0e0, sunI: 0.55, amb: 0.26, fog: 0x171d2a },
+  { t: 0.75, top: 0x070a12, hor: 0x161d2c, sun: 0x9ab0e0, sunI: 0.6, amb: 0.24, fog: 0x121722 },
+  { t: 0.92, top: 0x0d1224, hor: 0x2c2c3a, sun: 0x9ab0e0, sunI: 0.5, amb: 0.28, fog: 0x1e2030 },
+  { t: 1.0, top: 0x2d3650, hor: 0x9a7a70, sun: 0xffa878, sunI: 1.0, amb: 0.42, fog: 0x6a6470 },
 ];
 
 const ca = new THREE.Color(), cb = new THREE.Color();
@@ -60,6 +65,13 @@ export class Sky {
   private rainPos: Float32Array;
   night = 0;
   dangerTint = 0;
+  /** Image-based ambient: the live sky above, sunlit ground bounce below, re-captured as the day turns. */
+  private pmrem?: THREE.PMREMGenerator;
+  private envScene = new THREE.Scene();
+  private envGround!: THREE.Mesh<THREE.CircleGeometry, THREE.MeshBasicMaterial>;
+  private envRT: THREE.WebGLRenderTarget | null = null;
+  private envClock = 99;
+  private envStamp = -1;
 
   constructor(private scene: THREE.Scene) {
     this.mat = new THREE.ShaderMaterial({
@@ -73,6 +85,12 @@ export class Sky {
     this.dome.renderOrder = -1;
     this.dome.frustumCulled = false;
     scene.add(this.dome);
+    const envMat = new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, uniforms: this.mat.uniforms, defines: { ENV: 1 } });
+    this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), envMat));
+    this.envGround = new THREE.Mesh(new THREE.CircleGeometry(60, 24), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    this.envGround.rotation.x = -Math.PI / 2;
+    this.envGround.position.y = -1.5;
+    this.envScene.add(this.envGround);
     this.fog = new THREE.FogExp2(0x777777, 0.008);
     scene.fog = this.fog;
     this.sun.castShadow = true;
@@ -94,6 +112,23 @@ export class Sky {
     this.rain = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x9aa4b0, transparent: true, opacity: 0 }));
     this.rain.frustumCulled = false;
     scene.add(this.rain);
+  }
+
+  attach(renderer: THREE.WebGLRenderer) {
+    this.pmrem = new THREE.PMREMGenerator(renderer);
+  }
+
+  private refreshEnv(sunDir: THREE.Vector3, sunCol: THREE.Color, sunI: number, fill: number) {
+    if (!this.pmrem) return;
+    // ground bounce: grass and earth lit by the sun and the sky
+    const up = Math.max(0, sunDir.y);
+    const g = this.envGround.material.color;
+    g.setRGB(0.42, 0.38, 0.27).multiply(new THREE.Color().copy(sunCol).multiplyScalar(sunI * up * 0.16).add(new THREE.Color().copy(this.mat.uniforms.horizon.value).multiplyScalar(0.35)));
+    g.multiplyScalar(fill);
+    const rt = this.pmrem.fromScene(this.envScene, 0.04, 0.1, 200, { size: 128 });
+    this.envRT?.dispose();
+    this.envRT = rt;
+    this.scene.environment = rt.texture;
   }
 
   update(dt: number, t: number, focus: THREE.Vector3, elapsed: number) {
@@ -136,9 +171,18 @@ export class Sky {
     this.sun.target.position.copy(focus);
     this.sun.color.copy(u.sunCol.value);
     this.sun.intensity = lerp(a.sunI, b.sunI, k) * (1 - gloom * 0.6);
-    this.hemi.intensity = lerp(a.amb, b.amb, k) * 1.7;
-    this.hemi.color.copy(u.top.value).lerp(new THREE.Color(0x9aa8b8), 0.5);
-    this.hemi.groundColor.setHex(0x2a241e).multiplyScalar(1 - this.night * 0.6);
+    const amb = lerp(a.amb, b.amb, k);
+    // the sky probe carries the ambient; the hemisphere is only a soft moonlit fill so nights stay readable
+    this.scene.environmentIntensity = (0.55 + amb * 0.9) * (1 - gloom * 0.3);
+    this.hemi.intensity = 0.12 + this.night * 0.35;
+    this.hemi.color.setHex(0x6f86b8);
+    this.hemi.groundColor.setHex(0x1c1a20);
+    this.envClock += dt;
+    const stamp = Math.round(t * 240) + Math.round(gloom * 10) * 1000 + Math.round(this.dangerTint * 4) * 100000;
+    if (this.envClock > 1.5 && stamp !== this.envStamp) {
+      this.envClock = 0; this.envStamp = stamp;
+      this.refreshEnv(sunDir, u.sunCol.value, this.sun.intensity, 1 - this.night * 0.5);
+    }
     this.fog.density = 0.0065 + this.night * 0.004 + this.rainAmt * 0.006 + this.mistAmt * 0.014 + this.dangerTint * 0.003;
     this.dome.position.copy(focus);
 

@@ -6,11 +6,16 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 
 - Status: passing (typecheck + production build)
 - Bundle: dist/assets/vendor-CMXTC-P9.js 22.15 kB │ gzip: 6.21 kB
-- Bundle: dist/assets/index-BTkVRCzL.js 208.25 kB │ gzip: 74.39 kB
-- Bundle: dist/assets/three-CYiuQ55a.js 600.75 kB │ gzip: 149.48 kB
-- Built at commit `4e7eb74` on 2026-12-18
+- Bundle: dist/assets/index-B96rgAro.js 209.57 kB │ gzip: 74.93 kB
+- Bundle: dist/assets/three-BCqazXWF.js 601.53 kB │ gzip: 149.68 kB
+- Built at commit `7d308f7` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `7d308f7` · Arrow keys move the samurai alongside WASD
+
+Arrows are claimed from the page only in play; in the scroll story they still scroll.
+
 
 ### 2026-12-18 · `4e7eb74` · Desktop optimisation: pixel budget, adaptive quality, UI scale; landing scrolls again
 

@@ -715,7 +715,7 @@ export class World {
       if (Math.random() < dt * 14 * t.s) G.fx.fire(t.x, t.y, t.z, t.s);
       if (t.light) {
         const flick = 0.85 + Math.sin(el * 13 + t.x) * 0.08 + Math.sin(el * 23.7 + t.z) * 0.07;
-        t.light.intensity = t.base * 14 * flick * (0.35 + night * 0.9);
+        t.light.intensity = t.base * 14 * flick * (0.08 + night * 1.1); // a glow by day, the scene's warm pools by night
         t.light.color.setHex(t.fort && occupied ? 0xff4a2a : 0xff9a4a);
       }
     }

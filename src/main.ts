@@ -221,6 +221,7 @@ function startGame(data: SaveData | null) {
   scene.add(buildTerrain(detailTexture()));
   motes = new Motes(scene);
   G.sky = new Sky(scene);
+  G.sky.attach(renderer);
   G.fx = new Effects(scene, M.rubble);
   G.proj = new Projectiles(scene);
   G.interact = new Interactions();
