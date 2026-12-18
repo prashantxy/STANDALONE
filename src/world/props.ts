@@ -3,7 +3,7 @@ import { G, ResKey, gain, RES_NAMES } from '../state';
 import { M } from './materials';
 import { MB, box, prism } from './builder';
 import { heightAt, slopeAt, roadDist, REGIONS, HALF } from './terrain';
-import { fbm } from '../core/noise';
+import { fbm, noise2 } from '../core/noise';
 import { mulberry32, hash2, rand } from '../core/util';
 import { cellOf, CELL, ORIGIN, N } from '../nav';
 import { Humanoid } from '../actors/humanoid';
@@ -111,11 +111,11 @@ export class World {
         mb.add(M.iron, box(0.05, 0.6, 0.2), 1.2, 1.1, 0.3, 0, 0, 0.6);
         break;
       case 'stone':
-        for (let i = 0; i < 5; i++) mb.add(M.rock, new THREE.DodecahedronGeometry(0.5 + r() * 0.6, 0), (r() - 0.5) * 2, 0.4 + r() * 0.3, (r() - 0.5) * 2, r() * 3, r() * 3, 0);
+        for (let i = 0; i < 4; i++) { const sc = 0.5 + r() * 0.6; mb.add(M.rock, World.boulderGeo(i + 5, 2), (r() - 0.5) * 2, sc * 0.5, (r() - 0.5) * 2, 0, r() * 6, 0, sc, sc, sc); }
         mb.add(M.stone, box(0.8, 0.5, 0.6, 1), 1.3, 0.25, 0.4);
         break;
       case 'iron':
-        for (let i = 0; i < 4; i++) mb.add(i % 2 ? M.ironOre : M.rock, new THREE.DodecahedronGeometry(0.6 + r() * 0.5, 0), (r() - 0.5) * 1.8, 0.5, (r() - 0.5) * 1.8, r() * 3, r() * 3, 0);
+        for (let i = 0; i < 4; i++) { const sc = 0.6 + r() * 0.5; mb.add(i % 2 ? M.ironOre : M.rock, World.boulderGeo(i + 9, 2), (r() - 0.5) * 1.8, sc * 0.5, (r() - 0.5) * 1.8, 0, r() * 6, 0, sc, sc, sc); }
         break;
       case 'food':
         for (let i = 0; i < 4; i++) mb.add(M.thatch, new THREE.SphereGeometry(0.45, 7, 6), (i % 2) * 0.8 - 0.4, 0.35, Math.floor(i / 2) * 0.8 - 0.4, 0, 0, 0, 1, 0.8, 1);
@@ -225,34 +225,61 @@ export class World {
     this.root.add(sm);
   }
 
+  /** Rugged boulder: subdivided sphere pushed around by layered noise, flattened underneath. */
+  static boulderGeo(seed: number, detail = 3) {
+    const geo = new THREE.IcosahedronGeometry(1, detail);
+    const pa = geo.attributes.position as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    const n3 = (x: number, y: number, z: number) => (noise2(x + seed * 7.1, y - z * 0.7) + noise2(y * 0.9 - seed, z + x * 0.6)) * 0.5;
+    for (let i = 0; i < pa.count; i++) {
+      v.fromBufferAttribute(pa, i);
+      const big = n3(v.x * 1.3, v.y * 1.3, v.z * 1.3) * 0.42;
+      const mid = n3(v.x * 3.1, v.y * 3.1, v.z * 3.1) * 0.16;
+      const fine = n3(v.x * 8.0, v.y * 8.0, v.z * 8.0) * 0.05;
+      // faceted planes, like split stone
+      const facet = Math.max(0, n3(v.x * 2.0 + 3, v.y * 2.0, v.z * 2.0)) * 0.22;
+      v.multiplyScalar(1 + big + mid + fine - facet);
+      if (v.y < -0.35) v.y = -0.35 + (v.y + 0.35) * 0.25;
+      pa.setXYZ(i, v.x, v.y * 0.8, v.z);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
   private rocks() {
     const r = this.rng;
-    const geo = new THREE.DodecahedronGeometry(1, 1);
-    const pa = geo.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < pa.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(pa, i); v.multiplyScalar(0.75 + hash2(Math.round(v.x * 50), Math.round(v.y * 50 + v.z * 30)) * 0.45); pa.setXYZ(i, v.x, v.y, v.z); }
-    geo.computeVertexNormals();
-    const list: [number, number, number][] = [];
-    for (let i = 0; i < 900; i++) {
+    const geos = [World.boulderGeo(1), World.boulderGeo(2), World.boulderGeo(3)];
+    const list: [number, number, number][][] = [[], [], []];
+    for (let i = 0; i < 1000; i++) {
       const x = (r() - 0.5) * 420, z = (r() - 0.5) * 420;
       const h = heightAt(x, z), sl = slopeAt(x, z);
       const quarry = Math.hypot(x + 80, z + 95) < 34;
       const mountain = h > 30 || sl > 0.7;
-      if (!quarry && !mountain && r() > 0.12) continue;
+      if (!quarry && !mountain && r() > 0.14) continue;
       if (Math.hypot(x, z) < 64 || roadDist(x, z) < 5) continue;
       if (Math.hypot(x + 115, z - 70) < 26 || Math.hypot(x - 120, z - 125) < 28) continue;
-      list.push([x, z, quarry ? 1 + r() * 2.2 : 0.6 + r() * 2.6]);
+      list[i % 3].push([x, z, quarry ? 1 + r() * 2.4 : 0.6 + r() * 2.8]);
     }
-    const im = new THREE.InstancedMesh(geo, M.rock, list.length);
+    // hero boulders flanking the roads near the Stronghold
+    for (let i = 0; i < 14; i++) {
+      const a = r() * Math.PI * 2, d = 72 + r() * 40;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      if (roadDist(x, z) < 8) continue;
+      list[i % 3].push([x, z, 3 + r() * 3]);
+    }
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), e = new THREE.Euler();
     const col = new THREE.Color();
-    list.forEach(([x, z, sc], i) => {
-      m.compose(p.set(x, heightAt(x, z) + sc * 0.2, z), q.setFromEuler(e.set(r() * 3, r() * 3, r() * 3)), s.set(sc, sc * (0.6 + r() * 0.5), sc * (0.8 + r() * 0.4)));
-      im.setMatrixAt(i, m);
-      im.setColorAt(i, col.setScalar(0.7 + r() * 0.5));
-      if (sc > 1.2) G.nav.blockCircle(x, z, sc * 0.6, 0);
+    list.forEach((items, gi) => {
+      const im = new THREE.InstancedMesh(geos[gi], M.rock, items.length);
+      items.forEach(([x, z, sc], i) => {
+        m.compose(p.set(x, heightAt(x, z) + sc * 0.12, z), q.setFromEuler(e.set((r() - 0.5) * 0.5, r() * 6.3, (r() - 0.5) * 0.5)), s.set(sc * (0.8 + r() * 0.5), sc * (0.6 + r() * 0.6), sc * (0.8 + r() * 0.4)));
+        im.setMatrixAt(i, m);
+        im.setColorAt(i, col.setScalar(0.65 + r() * 0.45));
+        if (sc > 1.2) G.nav.blockCircle(x, z, sc * 0.7, 0);
+      });
+      im.castShadow = true; im.receiveShadow = true;
+      this.root.add(im);
     });
-    im.castShadow = true; im.receiveShadow = true;
-    this.root.add(im);
   }
 
   // ---------- Ashford ----------
@@ -481,8 +508,8 @@ export class World {
       const a = Math.PI * 1.1 + i * 0.32;
       const x = QX + Math.cos(a) * 22, z = QZ + Math.sin(a) * 20;
       const cliff = new MB();
-      cliff.add(M.rock, box(9, 8 + i * 1.4, 4, 3), 0, 3, 0, 0, 0, (hash2(i, 1) - 0.5) * 0.2);
-      cliff.add(M.rock, box(6, 4, 3, 3), 2, 8 + i, -0.5, 0.2, 0.2, 0);
+      cliff.add(M.rock, World.boulderGeo(10 + i, 4), 0, 2, 0, 0, 0, 0, 5.5, 7 + i, 3.5);
+      cliff.add(M.rock, World.boulderGeo(20 + i, 3), 2.5, 7 + i, -0.5, 0.3, 0.4, 0, 3.4, 3, 2.6);
       this.place(cliff.build(), x, z, -a + Math.PI / 2, 1);
       G.nav.blockCircle(x, z, 3.5, 12);
     }
@@ -555,7 +582,7 @@ export class World {
         this.artefact!.visible = false;
         gain({ aether: 3 });
         G.audio.chime();
-        G.ui.cinematic('THE SUNSTONE FRAGMENT', 'Warm as a coal. Your watchtowers will burn brighter for it.', 3.5);
+        G.ui.cinematic('The Sunstone Fragment', 'Warm as a coal. Your watchtowers will burn brighter for it.', 3.5);
         G.quests.onArtefact();
       },
     });

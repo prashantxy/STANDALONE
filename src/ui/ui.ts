@@ -38,7 +38,7 @@ export class UI {
     mk('vignette', 'vignette');
     mk('danger', 'danger');
     const vit = mk('vitals', 'panel vitals');
-    vit.innerHTML = `<div class="who">THE WARDEN</div>
+    vit.innerHTML = `<div class="who">The Warden</div>
       <div class="bar hp"><i></i><span></span></div>
       <div class="bar st"><i></i></div>
       <div class="weapons"></div>`;
@@ -46,7 +46,7 @@ export class UI {
     mk('compass', 'compass', r, '<div class="strip"></div><div class="notch"></div>');
     mk('alerts', 'alerts');
     mk('obj', 'panel objective');
-    mk('fort', 'panel fort', r, `<div class="ft-row"><span class="ft-title">THE STRONGHOLD</span><span class="ft-status"></span></div>
+    mk('fort', 'panel fort', r, `<div class="ft-row"><span class="ft-title">The Stronghold</span><span class="ft-status"></span></div>
       <div class="bar wall"><i></i></div><div class="cap"><div class="bar heart"><i></i></div></div><div class="ft-time"></div>`);
     mk('army', 'panel army');
     mk('prompt', 'prompt', r, '<div class="p1"></div><div class="p2"></div>');
@@ -60,7 +60,7 @@ export class UI {
     mk('build', 'buildhint hidden');
   }
 
-  blocking() { return this.menu !== null && this.menu !== 'map'; }
+  blocking() { return !!G.titleMode || (this.menu !== null && this.menu !== 'map'); }
   paused() { return this.menu === 'pause' || this.menu === 'lore' || this.menu === 'help' || this.menu === 'map'; }
 
   // ---------- notifications ----------
@@ -123,7 +123,7 @@ export class UI {
 
   private action(a: string, v?: string) {
     switch (a) {
-      case 'close': this.close(); Input.lock(); break;
+      case 'close': this.close(); if (!G.titleMode) Input.lock(); break;
       case 'build': G.build.begin(v as never); Input.lock(); break;
       case 'recruit': {
         const k = v as SoldierKind;
@@ -153,7 +153,7 @@ export class UI {
       case 'resume': this.close(); Input.lock(); break;
       case 'save': save(); this.alert('Game saved'); break;
       case 'help': this.open('help'); break;
-      case 'back': this.open('pause'); break;
+      case 'back': if (G.titleMode) this.close(); else this.open('pause'); break;
       case 'new':
         if (!this.confirmNew) { this.confirmNew = true; this.renderMenu(); break; }
         clearSave(); G.running = false; location.reload(); break;
@@ -248,11 +248,11 @@ export class UI {
     // resources
     for (const n of G.world.nodes) if (seen(n.x, n.z) && n.obj.visible) { g.fillStyle = RES_COLORS[n.res]; g.beginPath(); g.arc(tx(n.x), tz(n.z), 3, 0, 7); g.fill(); }
     // labels
-    g.font = '600 13px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'center';
+    g.font = '500 12px "Inter Tight", system-ui, sans-serif'; g.textAlign = 'center';
     for (const r of REGIONS) {
       if (!G.flags.discovered.includes(r.id)) continue;
-      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillText(r.name.toUpperCase(), tx(r.x) + 1, tz(r.z) - r.r * k * 0.5 + 1);
-      g.fillStyle = r.id === 'camp' ? '#e0846a' : '#e9dfc8'; g.fillText(r.name.toUpperCase(), tx(r.x), tz(r.z) - r.r * k * 0.5);
+      g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillText(r.name, tx(r.x) + 1, tz(r.z) - r.r * k * 0.5 + 1);
+      g.fillStyle = r.id === 'camp' ? '#e0846a' : '#e9dfc8'; g.fillText(r.name, tx(r.x), tz(r.z) - r.r * k * 0.5);
     }
     if (G.flags.owner === 'enemy') { g.fillStyle = '#e9dfc8'; g.fillText('YOUR CAMP', tx(G.world.campX), tz(G.world.campZ) - 10); }
     // units
@@ -260,7 +260,7 @@ export class UI {
     for (const e of G.enemies) if (e.alive && (Math.hypot(e.pos.x - p.x, e.pos.z - p.z) < 50 || (G.siege.active && e.siegeId === G.siege.id))) { g.fillStyle = '#e0442a'; g.fillRect(tx(e.pos.x) - 2, tz(e.pos.z) - 2, 4, 4); }
     for (const s of G.soldiers) if (!s.dead) { g.fillStyle = '#7fb0ff'; g.fillRect(tx(s.pos.x) - 1.5, tz(s.pos.z) - 1.5, 3, 3); }
     const ob = G.quests.current.target();
-    if (ob) { g.save(); g.translate(tx(ob[0]), tz(ob[1])); g.rotate(Math.PI / 4); g.strokeStyle = '#f0c868'; g.lineWidth = 2.5; g.strokeRect(-6, -6, 12, 12); g.restore(); }
+    if (ob) { g.save(); g.translate(tx(ob[0]), tz(ob[1])); g.rotate(Math.PI / 4); g.strokeStyle = '#ff3b2f'; g.lineWidth = 2.5; g.strokeRect(-6, -6, 12, 12); g.restore(); }
     g.save(); g.translate(tx(p.x), tz(p.z)); g.rotate(-G.player.yaw + Math.PI);
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, -9); g.lineTo(6, 7); g.lineTo(0, 3); g.lineTo(-6, 7); g.closePath(); g.fill(); g.restore();
   }
@@ -299,7 +299,8 @@ export class UI {
     const q = G.quests.current;
     const tgt = q.target();
     const dist = tgt ? Math.round(Math.hypot(tgt[0] - p.pos.x, tgt[1] - p.pos.z)) : 0;
-    const oHtml = `<div class="o-title">${q.title}</div><div class="o-desc">${q.desc()}</div>${tgt && dist > 6 ? `<div class="o-dist">${dist} m</div>` : ''}`;
+    const qi = G.flags.owner === 'enemy' ? '!!' : String(G.quests.step + 1).padStart(2, '0');
+    const oHtml = `<div class="o-count">${qi} / ${String(G.quests.steps.length).padStart(2, '0')}</div><div class="o-title">${q.title}</div><div class="o-desc">${q.desc()}</div>${tgt && dist > 6 ? `<div class="o-dist">${dist} m</div>` : ''}`;
     if (els.obj.dataset.k !== oHtml) { els.obj.innerHTML = oHtml; els.obj.dataset.k = oHtml; }
     // compass
     this.compass(tgt);
@@ -322,7 +323,7 @@ export class UI {
     (els.fort.querySelector('.ft-time') as HTMLElement).textContent = `Day ${G.time.day} · ${tod} ${String(hours).padStart(2, '0')}:00 · ${G.sky.weather}  —  ${line}`;
     // army
     const alive = G.soldiers.filter((s) => !s.dead);
-    const aHtml = `<b>${alive.length}/${soldierCap()}</b> soldiers · <b>${G.workers.length}</b> survivors<div class="keys"><kbd>B</kbd> build <kbd>T</kbd> troops <kbd>F</kbd> follow/hold <kbd>M</kbd> map <kbd>H</kbd> help</div>`;
+    const aHtml = `<b>${alive.length}/${soldierCap()}</b> soldiers · <b>${G.workers.length}</b> survivors<div class="keys"><span><kbd>B</kbd>Build</span><span><kbd>T</kbd>Troops</span><span><kbd>F</kbd>Follow</span><span><kbd>M</kbd>Map</span><span><kbd>H</kbd>Help</span></div>`;
     if (els.army.dataset.k !== aHtml) { els.army.innerHTML = aHtml; els.army.dataset.k = aHtml; }
     // prompt
     const it = G.interact;

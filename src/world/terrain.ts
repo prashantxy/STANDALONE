@@ -101,9 +101,9 @@ export function regionAt(x: number, z: number): Region | null {
   return null;
 }
 
-export function buildTerrain(detail: THREE.Texture) {
+export function buildTerrain(detail: { map: THREE.Texture; normal: THREE.Texture }) {
   const seg = HALF;
-  const geo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, seg, seg);
+  const geo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, seg * 2, seg * 2);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
@@ -135,7 +135,7 @@ export function buildTerrain(detail: THREE.Texture) {
   geo.computeVertexNormals();
   const uv = geo.attributes.uv as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 110, uv.getY(i) * 110);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, map: detail });
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, metalness: 0, map: detail.map, normalMap: detail.normal, normalScale: new THREE.Vector2(0.9, 0.9) });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   return mesh;

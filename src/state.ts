@@ -72,6 +72,7 @@ export interface Game {
   explored: Uint8Array;
   hitstop: number;
   running: boolean;
+  titleMode?: boolean;
 }
 
 export const G = {} as Game;

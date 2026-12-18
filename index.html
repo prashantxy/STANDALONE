@@ -5,24 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Last Stronghold</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
   <canvas id="c"></canvas>
   <div id="ui"></div>
-  <div id="title">
-    <div class="t-inner">
-      <div class="t-eyebrow">A dark-fantasy siege</div>
-      <h1>The Last Stronghold</h1>
-      <p class="t-tag">The kingdoms are ash. One fortress still stands, and beneath its keep a stone that beats like a heart. The Hollow Banner wants it. Hold the walls, or take them back.</p>
-      <div class="t-buttons">
-        <button id="btn-continue" class="hidden">Continue</button>
-        <button id="btn-new">New game</button>
-      </div>
-      <div class="t-loading hidden">Raising the walls…</div>
-      <div class="t-keys"><kbd>WASD</kbd> move · <kbd>Mouse</kbd> look · <kbd>LMB</kbd> attack (hold: heavy) · <kbd>RMB</kbd> block · <kbd>C</kbd> roll · <kbd>E</kbd> interact · <kbd>B</kbd> build · <kbd>T</kbd> troops · <kbd>M</kbd> map</div>
+  <div id="gate">
+    <div class="g-inner">
+      <div class="g-note">Best with headphones</div>
+      <div class="pills"><button id="btn-sound" class="pill solid">Enter with sound</button><button id="btn-mute" class="pill">Enter muted</button></div>
     </div>
+  </div>
+  <div id="title" class="hidden">
+    <div class="t-brand"><span class="mark"></span>The Last Stronghold</div>
+    <div class="t-count"><b>00</b> / 06</div>
+    <nav class="t-index"></nav>
+    <div class="t-scrollhint">Scroll</div>
+    <div class="scroll"></div>
+    <div id="t-actions" class="t-buttons">
+      <button id="btn-continue" class="pill solid">Begin</button>
+      <button id="btn-new" class="pill hidden">New game</button>
+      <button id="btn-controls" class="pill">Controls</button>
+    </div>
+    <div class="t-help hidden"><kbd>WASD</kbd> move · <kbd>Mouse</kbd> look · <kbd>LMB</kbd> attack (hold: heavy) · <kbd>RMB</kbd> block · <kbd>C</kbd> roll · <kbd>Space</kbd> jump · <kbd>1-4</kbd> weapons · <kbd>E</kbd> interact · <kbd>U</kbd> upgrade · <kbd>B</kbd> build · <kbd>T</kbd> troops · <kbd>F</kbd> follow · <kbd>M</kbd> map</div>
   </div>
   <script type="module" src="/src/main.ts"></script>
 </body>

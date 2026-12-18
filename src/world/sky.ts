@@ -136,7 +136,7 @@ export class Sky {
     this.sun.target.position.copy(focus);
     this.sun.color.copy(u.sunCol.value);
     this.sun.intensity = lerp(a.sunI, b.sunI, k) * (1 - gloom * 0.6);
-    this.hemi.intensity = lerp(a.amb, b.amb, k) * 1.6;
+    this.hemi.intensity = lerp(a.amb, b.amb, k) * 1.15;
     this.hemi.color.copy(u.top.value).lerp(new THREE.Color(0x9aa8b8), 0.5);
     this.hemi.groundColor.setHex(0x2a241e).multiplyScalar(1 - this.night * 0.6);
     this.fog.density = 0.0065 + this.night * 0.004 + this.rainAmt * 0.006 + this.mistAmt * 0.014 + this.dangerTint * 0.003;

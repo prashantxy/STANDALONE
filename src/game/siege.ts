@@ -64,7 +64,7 @@ export class Siege {
     this.active = true;
     this.phase = -1;
     G.audio.battle = 1;
-    G.ui.cinematic(`THE ${['FIRST', 'SECOND', 'THIRD', 'FOURTH', 'FIFTH'][n - 1] ?? `${n}TH`} SIEGE`, early ? 'You sounded the horn. They answered.' : 'Horns in the dark. They are coming.', 3.2);
+    G.ui.cinematic(`The ${['first', 'second', 'third', 'fourth', 'fifth'][n - 1] ?? `${n}th`} siege`, early ? 'You sounded the horn. They answered.' : 'Horns in the dark. They are coming.', 3.2);
     this.nextPhase();
   }
 
@@ -153,7 +153,7 @@ export class Siege {
     const reward = { gold: 40 + 20 * n, iron: 8 + 4 * n, stone: 20 };
     for (const k of RES_KEYS) G.res[k] += (reward as Record<string, number>)[k] ?? 0;
     G.audio.battle = 0;
-    G.ui.cinematic(dawn ? 'THEY WITHDRAW AT DAWN' : 'THE SIEGE IS BROKEN', `Spoils: ${reward.gold} gold, ${reward.iron} iron, ${reward.stone} stone`, 3.5);
+    G.ui.cinematic(dawn ? 'They withdraw at dawn' : 'The siege is broken', `Spoils: ${reward.gold} gold, ${reward.iron} iron, ${reward.stone} stone`, 3.5);
     G.audio.chime();
     G.quests.onSiegeWon();
     save();
@@ -195,7 +195,7 @@ export class Siege {
     if (p.alive && Math.max(Math.abs(p.pos.x), Math.abs(p.pos.z)) < 36) {
       G.ui.fade(() => { p.respawn(G.world.campX + 2, G.world.campZ + 4); for (const w of G.workers) w.pickGoal(); });
     }
-    G.ui.cinematic('THE STRONGHOLD HAS FALLEN', `You escape to the ruins with what you can carry. Lost: ${lost.join(', ') || 'nothing'}`, 5);
+    G.ui.cinematic('The Stronghold has fallen', `You escape to the ruins with what you can carry. Lost: ${lost.join(', ') || 'nothing'}`, 5);
     G.audio.horn(0, 0);
     G.quests.onFall();
     save();
@@ -212,7 +212,7 @@ export class Siege {
     orderAll('gate');
     assignTowers();
     G.res.gold += 60;
-    G.ui.cinematic('THE STRONGHOLD IS RECLAIMED', 'The Heartstone burns blue again. Rebuild what they broke.', 4.5);
+    G.ui.cinematic('The Stronghold is reclaimed', 'The Heartstone burns blue again. Rebuild what they broke.', 4.5);
     G.audio.chime();
     G.quests.onReclaim();
     save();

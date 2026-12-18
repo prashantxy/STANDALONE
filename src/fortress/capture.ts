@@ -64,7 +64,7 @@ export class Capture {
         if (p.tower.stationed >= 0) { const s = G.soldiers.find((x) => x.id === p.tower!.stationed); s?.unstation(); }
         G.siege.occupyTower(p.tower);
         G.ui.alert('A watchtower has been captured', true);
-        G.ui.cinematic('WATCHTOWER LOST', 'Its archers now fire on your people', 2.2);
+        G.ui.cinematic('Watchtower lost', 'Its archers now fire on your people', 2.2);
       } else {
         G.ui.alert('Watchtower retaken');
         G.audio.chime();

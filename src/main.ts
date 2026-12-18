@@ -3,6 +3,9 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { CinematicShader, Motes } from './world/post';
+import { Intro } from './intro';
 import { G, newFlags, isNight } from './state';
 import { Input } from './core/input';
 import { Sfx } from './core/audio';
@@ -37,18 +40,23 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.95;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 1200);
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.5, 0.82);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.8, 0.75, 0.72);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
+const cine = new ShaderPass(CinematicShader);
+cine.uniforms.res.value.set(innerWidth, innerHeight);
+composer.addPass(cine);
+let motes: Motes | null = null;
 addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
   composer.setSize(innerWidth, innerHeight);
+  cine.uniforms.res.value.set(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
 });
@@ -69,30 +77,53 @@ document.addEventListener('pointerlockchange', () => {
   if (G.running && !Input.locked && G.build.active) { G.build.end(); G.ui.open('pause'); }
 });
 
-// ---------- title ----------
+// ---------- gate + title ----------
+// The world is built behind the title and the camera orbits the real Stronghold until you enter.
+const gate = document.getElementById('gate')!;
 const title = document.getElementById('title')!;
 const btnC = document.getElementById('btn-continue')!;
 const btnN = document.getElementById('btn-new')!;
-if (hasSave()) btnC.classList.remove('hidden');
-btnC.onclick = () => begin(load());
-btnN.onclick = () => { clearSave(); begin(null); };
+const btnH = document.getElementById('btn-controls')!;
+const restart = sessionStorage.getItem('tls-restart');
+sessionStorage.removeItem('tls-restart');
 
-function begin(data: SaveData | null) {
+function enterGate(muted: boolean) {
   G.audio.init();
-  title.querySelector('.t-buttons')!.classList.add('hidden');
-  title.querySelector('.t-loading')!.classList.remove('hidden');
+  G.audio.master.gain.value = muted ? 0 : 0.8;
+  gate.classList.add('gone');
   setTimeout(() => {
-    try { startGame(data); }
-    catch (e) {
-      console.error(e);
-      if (data) { clearSave(); location.reload(); }
-      return;
-    }
-    title.classList.add('gone');
-    Input.lock();
-    G.ui.cinematic(data ? 'THE LAST STRONGHOLD' : 'THE LAST STRONGHOLD', data ? `Day ${G.time.day}. The walls remember you.` : 'The walls are cracked. The gate barely holds. Night will bring them.', 4.5);
-  }, 50);
+    try { startGame(load()); }
+    catch (e) { console.error(e); clearSave(); location.reload(); return; }
+    G.titleMode = true;
+    document.body.classList.add('titling');
+    title.classList.remove('hidden');
+    intro = new Intro(title, camera);
+    intro.mountButtons(document.getElementById('t-actions')!);
+    title.querySelector('.t-help')!.remove();
+    btnC.textContent = hasSave() ? `Continue · Day ${G.time.day}` : 'Begin';
+    btnN.classList.toggle('hidden', !hasSave());
+  }, 60);
 }
+document.getElementById('btn-sound')!.onclick = () => enterGate(false);
+document.getElementById('btn-mute')!.onclick = () => enterGate(true);
+if (restart !== null) enterGate(restart === 'muted');
+
+let intro: Intro | null = null;
+btnC.onclick = () => {
+  G.titleMode = false;
+  intro?.destroy();
+  document.body.classList.remove('titling');
+  title.classList.add('gone');
+  Input.lock();
+  G.ui.cinematic('The Last Stronghold', G.time.elapsed > 1 && G.time.day > 1 ? `Day ${G.time.day}. The walls remember you.` : 'The walls are cracked. The gate barely holds. Night will bring them.', 4.5);
+};
+btnN.onclick = () => {
+  clearSave();
+  G.running = false;
+  sessionStorage.setItem('tls-restart', G.audio.master.gain.value === 0 ? 'muted' : 'sound');
+  location.reload();
+};
+btnH.onclick = () => { G.ui.open('help'); };
 
 function startGame(data: SaveData | null) {
   makeMaterials();
@@ -104,6 +135,7 @@ function startGame(data: SaveData | null) {
 
   G.nav = new Nav(); G.nav.init();
   scene.add(buildTerrain(detailTexture()));
+  motes = new Motes(scene);
   G.sky = new Sky(scene);
   G.fx = new Effects(scene, M.rubble);
   G.proj = new Projectiles(scene);
@@ -190,6 +222,10 @@ function frame() {
   if (G.running) {
     const paused = G.ui.paused();
     if (!paused) step(raw);
+    if (G.titleMode) intro?.update(performance.now());
+    cine.uniforms.time.value = performance.now() / 1000;
+    const hurt = G.player ? Math.max(0, 1 - G.player.hp / G.player.maxHp - 0.5) * 1.6 : 0;
+    cine.uniforms.danger.value = Math.min(1, (G.sky?.dangerTint ?? 0) * 0.5 + hurt);
     G.ui.update(raw);
     composer.render();
   }
@@ -236,7 +272,9 @@ function step(raw: number) {
   const nearFort = Math.hypot(p.x, p.z) < 90;
   G.sky.dangerTint += (((G.flags.owner === 'enemy' && nearFort) ? 1 : G.siege.active ? 0.5 : 0) - G.sky.dangerTint) * dt * 0.5;
   G.sky.update(dt, G.time.t, p, G.time.elapsed);
-  G.cam.update(dt);
+  if (!G.titleMode) G.cam.update(dt);
+  const ember = G.siege.active ? 0.45 : G.flags.owner === 'enemy' && nearFort ? 0.8 : 0.06;
+  motes!.update(dt, camera.position, G.titleMode ? 60 : G.cam.cur, G.time.elapsed, night, ember, 0.6 + G.sky.rainAmt);
   G.audio.setListener(camera.position.x, camera.position.z, G.cam.yaw);
   G.audio.update(night);
   G.audio.setRain(G.sky.rainAmt);

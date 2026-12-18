@@ -42,7 +42,7 @@ export class Quests {
       G.ui.alert(`Objective complete: ${s.title}`);
       if (this.steps[this.step].id === 'siege') {
         G.flags.siegeTonight = true;
-        G.ui.cinematic('HOLD THE LINE', 'Scouts report the Hollow Banner massing. They will come at nightfall.', 4);
+        G.ui.cinematic('Hold the line', 'Scouts report the Hollow Banner massing. They will come at nightfall.', 4);
       }
     }
     if (changed) save();

@@ -254,7 +254,7 @@ export class Structures {
     if (st.def.defensive && Math.max(Math.abs(st.x), Math.abs(st.z)) < 40) {
       const where = compass(st.x, st.z);
       G.ui.alert(st.def.key === 'gate' ? 'The main gate has fallen' : `${st.def.name} breached: ${where}`, true);
-      G.ui.cinematic(st.def.key === 'gate' ? 'THE GATE IS BROKEN' : 'THE WALL IS BREACHED', `The ${where} defences have fallen`, 2.6);
+      G.ui.cinematic(st.def.key === 'gate' ? 'The gate is broken' : 'The wall is breached', `The ${where} defences have fallen`, 2.6);
     }
   }
 

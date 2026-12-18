@@ -349,7 +349,7 @@ export class Player implements Unit {
     this.hp = 0;
     this.act = 'dead'; this.deathT = 0;
     G.audio.groan(this.pos.x, this.pos.z);
-    G.ui.cinematic('YOU HAVE FALLEN', 'Carried from the field by those who still follow you', 3.5);
+    G.ui.cinematic('You have fallen', 'Carried from the field by those who still follow you', 3.5);
   }
 
   respawn(x: number, z: number) {
