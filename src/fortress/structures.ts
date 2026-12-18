@@ -339,7 +339,7 @@ function localToWorld(st: Structure, lx: number, ly: number, lz: number) {
 function buildBody(st: Structure, tier: number): THREE.Object3D {
   const mb = new MB();
   const L = st.def.w * CELL, D = st.def.d * CELL;
-  const stone = tier > 0 ? M.stoneDark : M.stone;
+  const stone = tier > 0 ? M.stoneDark : M.ishigaki;
   const lvl = st.level;
   const H = st.def.height;
   const extraBanner: THREE.Mesh[] = [];
@@ -347,15 +347,19 @@ function buildBody(st: Structure, tier: number): THREE.Object3D {
     case 'wall': {
       mb.add(stone, box(L, H + 1, 1.7), 0, (H - 1) / 2, 0);
       mb.add(stone, box(L + 0.1, 1.4, 2.1), 0, -0.1, 0);
-      mb.add(stone, box(L, 0.3, 2.0), 0, H - 0.1, 0);
+      mb.add(M.kuro, box(L, 0.3, 2.0), 0, H - 0.1, 0);
       mb.add(stone, box(L + 0.02, 0.25, 1.9), 0, H * 0.45, 0);
       const n = 5;
       for (let i = 0; i < n; i++) for (const side of [-1, 1]) {
         const r = hash2(st.id * 31 + i, side);
         if (tier >= 1 && r < 0.3 * tier) continue;
         const x = -L / 2 + (i + 0.5) * (L / n);
-        mb.add(stone, box(0.78, 1 + 0.2 * lvl, 0.38), x, H + 0.5 + 0.1 * lvl, side * 0.82, 0, 0, tier ? (r - 0.5) * 0.15 : 0);
-        if (lvl >= 3) mb.add(M.iron, new THREE.ConeGeometry(0.08, 0.5, 4), x, H + 1.4 + 0.1 * lvl, side * 0.82);
+        // plaster parapet (dobei) with a tile cap and a square loophole
+        const ph = 1.0 + 0.15 * lvl, tilt = tier ? (r - 0.5) * 0.15 : 0;
+        mb.add(tier ? M.stoneDark : M.plaster, box(L / n + 0.02, ph, 0.3, 3), x, H + ph / 2, side * 0.85, 0, 0, tilt);
+        mb.add(M.roof, box(L / n + 0.05, 0.12, 0.62), x, H + ph + 0.06, side * 0.85, side * 0.25, 0, tilt);
+        mb.add(M.kuro, box(0.26, 0.26, 0.34), x, H + ph * 0.55, side * 0.85, 0, 0, Math.PI / 4);
+        if (lvl >= 3) mb.add(M.iron, new THREE.ConeGeometry(0.06, 0.35, 4), x, H + ph + 0.3, side * 0.85);
       }
       if (lvl >= 2) for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.add(stone, box(0.7, H * 0.65, 0.7), sx * (L / 2 - 0.4), H * 0.3, sz * 1.1, sz * 0.08, 0, 0);
       if (tier === 2) for (let i = 0; i < 6; i++) mb.add(M.rubble, new THREE.DodecahedronGeometry(0.35 + hash2(st.id, i) * 0.4, 0), (hash2(i, st.id) - 0.5) * L, 0.2, (i % 2 ? 1 : -1) * 1.3);
@@ -384,8 +388,11 @@ function buildBody(st: Structure, tier: number): THREE.Object3D {
         mb.add(stone, box(0.8, 1.1, 0.4), sx * 2.3, H + 1.7, 1.0);
         mb.add(stone, box(0.8, 1.1, 0.4), sx * 2.3, H + 1.7, -1.0);
       }
-      mb.add(stone, box(3.4, 1.6, 2.2), 0, H - 0.4, 0);
-      mb.add(M.iron, box(3.3, 0.12, 0.12), 0, H - 1.25, 0.9);
+      mb.add(M.kuro, box(3.4, 1.6, 2.2), 0, H - 0.4, 0);
+      mb.add(M.plaster, box(6.6, 1.5, 2.4, 3), 0, H + 1.15, 0);
+      mb.add(M.roof, prism(3.8, 1.4, 7.6), 0, H + 1.9, 0, 0, Math.PI / 2, 0);
+      for (const sx of [-1, 1]) mb.add(M.gold, new THREE.ConeGeometry(0.18, 0.5, 6), sx * 3.5, H + 3.3, 0, 0, 0, sx * -0.5);
+      mb.add(M.lacquer, box(3.3, 0.16, 0.16), 0, H - 1.25, 0.9);
       if (lvl >= 2) for (let i = 0; i < 7; i++) mb.add(M.iron, box(0.07, 1.0, 0.07), -1.5 + i * 0.5, H - 1.7, 0.95);
       const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 2.6), M.banner);
       ban.position.set(0, H - 2.4, 1.25); ban.castShadow = true;
@@ -396,7 +403,7 @@ function buildBody(st: Structure, tier: number): THREE.Object3D {
         const pivot = new THREE.Group();
         pivot.position.set(sx * 1.62, 0, -0.2);
         const dm = new MB();
-        dm.add(tier ? M.woodDark : M.wood, box(1.6, doorH, 0.3, 2), -sx * 0.8, doorH / 2, 0);
+        dm.add(M.kuro, box(1.6, doorH, 0.3, 2), -sx * 0.8, doorH / 2, 0);
         for (const y of [0.8, doorH / 2, doorH - 0.8]) dm.add(M.iron, box(1.62, 0.16, 0.36), -sx * 0.8, y, 0);
         for (let i = 0; i < 4; i++) dm.add(M.iron, new THREE.SphereGeometry(0.06, 5, 4), -sx * (0.25 + i * 0.4), doorH / 2, 0.2);
         const dmesh = dm.build();
@@ -414,18 +421,21 @@ function buildBody(st: Structure, tier: number): THREE.Object3D {
       mb.add(stone, box(S + 0.1, 0.3, S + 0.1), 0, H * 0.5, 0);
       for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
         const t = -S / 2 + 0.5 + i * ((S - 1) / 3);
-        if (!(tier >= 1 && hash2(st.id + i, sx) < 0.25 * tier)) mb.add(stone, box(0.7, 1.1, 0.35), t, H + 0.6, sx * (S / 2 + 0.05));
-        if (!(tier >= 1 && hash2(st.id + i, sx + 5) < 0.25 * tier)) mb.add(stone, box(0.35, 1.1, 0.7), sx * (S / 2 + 0.05), H + 0.6, t);
+        if (!(tier >= 1 && hash2(st.id + i, sx) < 0.25 * tier)) mb.add(M.plaster, box(1.05, 1.0, 0.3, 3), t, H + 0.5, sx * (S / 2 + 0.05));
+        if (!(tier >= 1 && hash2(st.id + i, sx + 5) < 0.25 * tier)) mb.add(M.plaster, box(0.3, 1.0, 1.05, 3), sx * (S / 2 + 0.05), H + 0.5, t);
       }
       for (const f of [0, 1, 2, 3]) {
         const a = f * Math.PI / 2;
-        mb.add(M.iron, box(0.18, 0.9, 0.05), Math.sin(a) * (S / 2 + 0.01), H * 0.62, Math.cos(a) * (S / 2 + 0.01), 0, a, 0);
+        mb.add(M.kuro, box(0.5, 0.5, 0.05), Math.sin(a) * (S / 2 + 0.01), H * 0.62, Math.cos(a) * (S / 2 + 0.01), 0, a, Math.PI / 4);
       }
       const rh = 2.4 + lvl * 0.3;
       if (tier < 2) {
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.add(M.woodDark, box(0.22, rh, 0.22), sx * 1.55, H + rh / 2, sz * 1.55);
-        mb.add(M.roof, new THREE.ConeGeometry(3.5, 2.4 + lvl * 0.4, 4), 0, H + rh + 1.1 + lvl * 0.2, 0, tier ? 0.12 : 0, Math.PI / 4, 0);
-        mb.add(M.woodDark, new THREE.CylinderGeometry(0.05, 0.05, 2.2, 5), 0, H + rh + 3 + lvl * 0.3, 0);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) mb.add(M.kuro, box(0.26, rh, 0.26), sx * 1.6, H + rh / 2, sz * 1.6);
+        for (const sx of [-1, 1]) { mb.add(M.plaster, box(3.4, 0.5, 0.12, 3), 0, H + rh - 0.25, sx * 1.6); mb.add(M.plaster, box(0.12, 0.5, 3.4, 3), sx * 1.6, H + rh - 0.25, 0); }
+        mb.add(M.roof, new THREE.ConeGeometry(3.9, 1.6 + lvl * 0.25, 4), 0, H + rh + 0.8 + lvl * 0.12, 0, tier ? 0.12 : 0, Math.PI / 4, 0);
+        mb.add(M.roof, new THREE.CylinderGeometry(3.8, 4.1, 0.16, 4), 0, H + rh + 0.02, 0, tier ? 0.12 : 0, Math.PI / 4, 0);
+        mb.add(M.gold, new THREE.ConeGeometry(0.16, 0.5, 6), 0, H + rh + 1.8 + lvl * 0.25, 0);
+        mb.add(M.kuro, new THREE.CylinderGeometry(0.05, 0.05, 2.2, 5), 0, H + rh + 3 + lvl * 0.3, 0);
         const ban = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.7), M.banner);
         ban.position.set(0.62, H + rh + 3.6 + lvl * 0.3, 0); ban.castShadow = true;
         extraBanner.push(ban);
