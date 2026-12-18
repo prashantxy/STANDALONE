@@ -1,0 +1,285 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { G, newFlags, isNight } from './state';
+import { Input } from './core/input';
+import { Sfx } from './core/audio';
+import { makeMaterials, detailTexture, M } from './world/materials';
+import { initHeights, buildTerrain, regionAt, HALF } from './world/terrain';
+import { Sky } from './world/sky';
+import { Effects } from './world/effects';
+import { World } from './world/props';
+import { Nav, Flow } from './nav';
+import { Structures } from './fortress/structures';
+import { buildKeep, presetStructures, HEART } from './fortress/fortress';
+import { Capture } from './fortress/capture';
+import { Player } from './actors/player';
+import { Projectiles } from './actors/projectiles';
+import { Soldier, recruit, assignTowers, assignSlots } from './actors/soldier';
+import { spawnEnemy } from './actors/enemy';
+import { CamRig } from './game/camera';
+import { Interactions } from './game/interact';
+import { BuildMode } from './game/build';
+import { Siege } from './game/siege';
+import { Quests } from './game/quests';
+import { save, load, hasSave, clearSave, SaveData } from './game/save';
+import { UI } from './ui/ui';
+
+const DAY_LENGTH = 420; // seconds for a full day-night cycle
+
+// ---------- renderer ----------
+const canvas = document.getElementById('c') as HTMLCanvasElement;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 1200);
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.55, 0.5, 0.82);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+});
+
+Object.assign(G, { scene, camera, renderer, hitstop: 0, running: false });
+Input.init(canvas);
+G.audio = new Sfx();
+G.ui = new UI();
+G.explored = new Uint8Array(64 * 64);
+
+canvas.addEventListener('mousedown', () => {
+  G.audio.init();
+  if (G.running && !Input.locked && !G.ui.menu) Input.lock();
+});
+document.addEventListener('pointerlockchange', () => {
+  if (G.running && !Input.locked && !G.ui.menu && !G.build.active) G.ui.open('pause');
+  if (G.running && !Input.locked && G.build.active) { G.build.end(); G.ui.open('pause'); }
+});
+
+// ---------- title ----------
+const title = document.getElementById('title')!;
+const btnC = document.getElementById('btn-continue')!;
+const btnN = document.getElementById('btn-new')!;
+if (hasSave()) btnC.classList.remove('hidden');
+btnC.onclick = () => begin(load());
+btnN.onclick = () => { clearSave(); begin(null); };
+
+function begin(data: SaveData | null) {
+  G.audio.init();
+  title.querySelector('.t-buttons')!.classList.add('hidden');
+  title.querySelector('.t-loading')!.classList.remove('hidden');
+  setTimeout(() => {
+    try { startGame(data); }
+    catch (e) {
+      console.error(e);
+      if (data) { clearSave(); location.reload(); }
+      return;
+    }
+    title.classList.add('gone');
+    Input.lock();
+    G.ui.cinematic(data ? 'THE LAST STRONGHOLD' : 'THE LAST STRONGHOLD', data ? `Day ${G.time.day}. The walls remember you.` : 'The walls are cracked. The gate barely holds. Night will bring them.', 4.5);
+  }, 50);
+}
+
+function startGame(data: SaveData | null) {
+  makeMaterials();
+  initHeights();
+  G.flags = data ? { ...newFlags(), ...data.flags } : newFlags();
+  G.res = data ? { ...data.res } : { wood: 60, stone: 70, iron: 10, food: 40, gold: 60, aether: 0 };
+  G.time = data ? { ...data.time } : { t: 0.13, day: 1, elapsed: 0 };
+  if (data?.explored) { const s = atob(data.explored); for (let i = 0; i < s.length && i < G.explored.length; i++) G.explored[i] = s.charCodeAt(i); }
+
+  G.nav = new Nav(); G.nav.init();
+  scene.add(buildTerrain(detailTexture()));
+  G.sky = new Sky(scene);
+  G.fx = new Effects(scene, M.rubble);
+  G.proj = new Projectiles(scene);
+  G.interact = new Interactions();
+  G.cam = new CamRig(camera);
+  G.enemies = []; G.soldiers = []; G.workers = [];
+  G.structures = new Structures(scene);
+  G.build = new BuildMode(scene);
+  G.siege = new Siege();
+  G.quests = new Quests();
+  G.world = new World(scene);
+  G.world.build();
+  const refs = buildKeep();
+  G.siege.heartRefs = refs;
+  G.interact.add({
+    id: 'heart', x: HEART.x, y: refs.heart.position.y - 1.5, z: HEART.z, r: 4.2, marker: 'quest',
+    label: () => 'Inspect the Heartstone', enabled: () => G.flags.owner === 'player',
+    use: () => {
+      G.flags.heartSeen = true;
+      G.audio.heartbeat();
+      G.ui.showLore('The Heartstone', 'It is warm, and it beats — slowly, like a sleeper. The old wardens wrote that while it beats in this keep, the land holds together. Whoever stands upon this dais commands the Stronghold. If the enemy holds it, the walls are theirs.');
+    },
+  });
+
+  if (data) {
+    for (const s of data.structures) {
+      const st = G.structures.add(s.key, s.x, s.z, s.rot, { id: s.id, level: s.level, progress: s.progress, destroyed: s.destroyed, hpFrac: 1 });
+      st.hp = s.destroyed ? 0 : s.hp; st.enemyHeld = s.enemyHeld;
+      G.structures.refresh(st, true);
+    }
+  } else presetStructures();
+
+  G.flowGround = new Flow('ground');
+  G.flowClimb = new Flow('climber');
+  G.flowGround.compute(HEART.x, HEART.z, 4);
+  G.flowClimb.compute(HEART.x, HEART.z, 4);
+  G.capture = new Capture();
+  G.capture.rebuild();
+
+  G.player = new Player();
+  scene.add(G.player.h.root);
+  if (data) {
+    G.player.spawnAt(data.player.x, data.player.z);
+    G.player.hp = data.player.hp;
+    G.player.weapon = data.player.weapon; G.player.h.setWeapon(['sword', 'axe', 'spear', 'bow'][data.player.weapon] as never);
+    G.quests.step = data.quest;
+    for (const s of data.soldiers) {
+      const so = new Soldier(s.kind, s.x, s.z, s.maxHp / (s.hp > 0 ? s.hp : 1) > 0 ? 1 : 1);
+      so.maxHp = s.maxHp; so.hp = s.hp; so.order = s.order;
+      G.soldiers.push(so);
+    }
+    assignSlots(); assignTowers();
+    for (const g of data.garrison) {
+      const e = spawnEnemy(g.kind, g.x, g.z, 'guard');
+      e.hp = g.hp; e.setGuard(g.homeX, g.homeZ); e.tag = 'garrison';
+      const t = g.tower >= 0 ? G.structures.get(g.tower) : undefined;
+      if (t) { e.stationed = t; e.pos.set(t.x - 0.4, t.top, t.z - 0.4); }
+    }
+    for (const n of G.world.nodes) if (data.nodes[n.id]) { n.respawnAt = data.nodes[n.id]; n.obj.visible = false; }
+    for (const p of G.capture.points) if (p.tower) { p.owner = p.tower.enemyHeld ? 'enemy' : 'player'; p.progress = p.owner === 'player' ? 1 : -1; }
+    G.capture.heart.owner = G.flags.owner; G.capture.heart.progress = G.flags.owner === 'player' ? 1 : -1;
+  } else {
+    G.player.spawnAt(0, 18);
+    G.cam.yaw = 0;
+    recruit('infantry', -3, 20);
+    recruit('infantry', 3, 20);
+    recruit('archer', 0, 16);
+  }
+  for (const id of G.flags.survivors) G.siege.addWorker(id);
+  G.siege.applyOwnerVisuals();
+  G.siege.spawnWorldGuards();
+  G.siege.lastT = G.time.t;
+  G.ui.build();
+  G.running = true;
+}
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+let flowT = 0, saveT = 0, regionT = 0;
+
+function frame() {
+  requestAnimationFrame(frame);
+  const raw = Math.min(0.05, clock.getDelta());
+  if (G.running) {
+    const paused = G.ui.paused();
+    if (!paused) step(raw);
+    G.ui.update(raw);
+    composer.render();
+  }
+  Input.endFrame();
+}
+
+function step(raw: number) {
+  let dt = raw;
+  if (G.hitstop > 0) { G.hitstop -= raw; dt = raw * 0.12; }
+  G.time.elapsed += dt;
+  G.time.t += dt / DAY_LENGTH;
+  if (G.time.t >= 1) { G.time.t -= 1; G.time.day++; }
+
+  // flow fields follow the state of the walls
+  flowT -= dt;
+  if ((G.flowGround.dirty || G.flowClimb.dirty) && flowT <= 0) {
+    flowT = 1.0;
+    G.flowGround.compute(HEART.x, HEART.z, 4);
+    G.flowClimb.compute(HEART.x, HEART.z, 4);
+  }
+
+  G.player.update(dt);
+  for (const e of G.enemies) e.update(dt);
+  for (let i = G.enemies.length - 1; i >= 0; i--) {
+    const e = G.enemies[i];
+    const far = Math.hypot(e.pos.x - G.player.pos.x, e.pos.z - G.player.pos.z);
+    if (e.removed || (e.tag === 'withdraw' && e.alive && (far > 70 || e.retreatT < -30))) { e.dispose(); G.enemies.splice(i, 1); }
+    else if (e.tag === 'withdraw' && e.alive && e.retreatT <= 0) e.retreatT -= dt;
+  }
+  for (const s of G.soldiers) s.update(dt);
+  for (let i = G.soldiers.length - 1; i >= 0; i--) if (G.soldiers[i].removed) { G.soldiers[i].dispose(); G.soldiers.splice(i, 1); }
+  for (const w of G.workers) w.update(dt);
+  G.proj.update(dt);
+  G.structures.update(dt);
+  G.capture.update(dt);
+  G.siege.update(dt);
+  G.quests.update();
+  G.interact.update();
+  G.build.update();
+  const night = G.sky.night;
+  G.world.update(dt, night);
+  G.fx.update(dt);
+  const p = G.player.pos;
+  const nearFort = Math.hypot(p.x, p.z) < 90;
+  G.sky.dangerTint += (((G.flags.owner === 'enemy' && nearFort) ? 1 : G.siege.active ? 0.5 : 0) - G.sky.dangerTint) * dt * 0.5;
+  G.sky.update(dt, G.time.t, p, G.time.elapsed);
+  G.cam.update(dt);
+  G.audio.setListener(camera.position.x, camera.position.z, G.cam.yaw);
+  G.audio.update(night);
+  G.audio.setRain(G.sky.rainAmt);
+
+  // healing chambers
+  for (const s of G.structures.list) {
+    if (s.def.key !== 'healing' || !s.built) continue;
+    const rate = (3 + 2 * s.level) * dt;
+    if (G.player.alive && Math.hypot(p.x - s.x, p.z - s.z) < 11) G.player.hp = Math.min(G.player.maxHp, G.player.hp + rate);
+    for (const so of G.soldiers) if (so.alive && Math.hypot(so.pos.x - s.x, so.pos.z - s.z) < 11) so.hp = Math.min(so.maxHp, so.hp + rate);
+  }
+  // slow natural regeneration out of combat
+  if (G.player.alive && G.player.act === 'none') G.player.hp = Math.min(G.player.maxHp, G.player.hp + dt * 0.8);
+  // survivors bring in food and a little gold
+  G.res.food += dt * G.workers.length * 0.05;
+
+  // Heartstone glow
+  const refs = G.siege.heartRefs!;
+  refs.heart.rotation.y += dt * 0.6;
+  const beat = 1 + Math.max(0, Math.sin(G.time.elapsed * (G.capture.heart.enemies > 0 ? 7 : 2.5))) * 0.12;
+  refs.heart.scale.setScalar(beat);
+  refs.heartLight.intensity = 8 + beat * 6 + (isNight() ? 4 : 0);
+  if (Math.random() < dt * 6) G.fx.magic(HEART.x, refs.heart.position.y, HEART.z, ...((G.flags.owner === 'player' ? [0.4, 0.8, 1] : [1, 0.3, 0.2]) as [number, number, number]));
+
+  // discovery + fog of war
+  regionT -= dt;
+  if (regionT <= 0) {
+    regionT = 0.5;
+    const r = regionAt(p.x, p.z);
+    if (r && !G.flags.discovered.includes(r.id)) {
+      G.flags.discovered.push(r.id);
+      if (r.id !== 'fortress' || G.time.elapsed > 8) G.ui.cinematic(r.name.toUpperCase(), r.sub, 3.2);
+      G.audio.chime();
+    }
+    const E = 64, cs = (HALF * 2) / E;
+    const ci = Math.floor((p.x + HALF) / cs), cj = Math.floor((p.z + HALF) / cs);
+    for (let j = cj - 5; j <= cj + 5; j++) for (let i = ci - 5; i <= ci + 5; i++) {
+      if (i < 0 || j < 0 || i >= E || j >= E) continue;
+      if (Math.hypot(i - ci, j - cj) <= 5) G.explored[j * E + i] = 1;
+    }
+  }
+  saveT += dt;
+  if (saveT > 30) { saveT = 0; save(); }
+}
+
+addEventListener('beforeunload', () => { if (G.running) save(); });
+requestAnimationFrame(frame);

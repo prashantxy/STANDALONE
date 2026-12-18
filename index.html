@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Last Stronghold</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="ui"></div>
+  <div id="title">
+    <div class="t-inner">
+      <div class="t-eyebrow">A dark-fantasy siege</div>
+      <h1>The Last Stronghold</h1>
+      <p class="t-tag">The kingdoms are ash. One fortress still stands, and beneath its keep a stone that beats like a heart. The Hollow Banner wants it. Hold the walls, or take them back.</p>
+      <div class="t-buttons">
+        <button id="btn-continue" class="hidden">Continue</button>
+        <button id="btn-new">New game</button>
+      </div>
+      <div class="t-loading hidden">Raising the walls…</div>
+      <div class="t-keys"><kbd>WASD</kbd> move · <kbd>Mouse</kbd> look · <kbd>LMB</kbd> attack (hold: heavy) · <kbd>RMB</kbd> block · <kbd>C</kbd> roll · <kbd>E</kbd> interact · <kbd>B</kbd> build · <kbd>T</kbd> troops · <kbd>M</kbd> map</div>
+    </div>
+  </div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
