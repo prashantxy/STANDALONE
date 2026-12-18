@@ -5,10 +5,13 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/index-D5alYAyF.js 821.52 kB │ gzip: 225.88 kB
-- Built at commit `d6045e9` on 2026-12-18
+- Bundle: dist/assets/index-DVvQenD9.js 822.58 kB │ gzip: 226.29 kB
+- Built at commit `114fa25` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `114fa25` · Daylight pass: brighter exposure and sun, autumn valley palette, gravel courtyards in clan castles
+
 
 ### 2026-12-18 · `d6045e9` · Changelog: verified castle capture, retainers, and clan raid in browser
 

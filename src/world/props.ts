@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { G, ResKey, gain, RES_NAMES } from '../state';
 import { M } from './materials';
 import { MB, box, prism } from './builder';
-import { heightAt, slopeAt, roadDist, REGIONS, HALF, fortNear } from './terrain';
+import { heightAt, slopeAt, roadDist, REGIONS, HALF, fortNear, FORT_SITES } from './terrain';
+import { sakura, stoneLantern } from './castle';
 import { fbm, noise2 } from '../core/noise';
 import { mulberry32, hash2, rand } from '../core/util';
 import { cellOf, CELL, ORIGIN, N } from '../nav';
@@ -56,6 +57,52 @@ export class World {
     this.pass();
     this.forestBits();
     this.exile();
+    this.japan();
+  }
+
+  /** Cherry groves, torii on the roads, roadside lanterns. */
+  private japan() {
+    const r = this.rng;
+    const mb = new MB();
+    let n = 0;
+    for (let i = 0; i < 400 && n < 70; i++) {
+      // groves cluster along roads and around the home castle mound
+      const a = r() * Math.PI * 2, d = 50 + r() * 140;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const rd = roadDist(x, z);
+      if (rd < 5 || rd > 22 || fortNear(x, z, 6) || slopeAt(x, z) > 0.6 || heightAt(x, z) > 30) continue;
+      if (Math.hypot(x + 115, z - 70) < 28 || Math.hypot(x - 120, z - 125) < 32) continue;
+      for (let k = 0; k < 3; k++) {
+        const tx = x + (r() - 0.5) * 9, tz = z + (r() - 0.5) * 9;
+        if (roadDist(tx, tz) < 4.5) continue;
+        sakura(mb, tx, tz, heightAt(tx, tz) - 0.1, i * 7 + k, 0.85 + r() * 0.5);
+        G.nav.blockCircle(tx, tz, 0.45, 0);
+        n++;
+      }
+    }
+    // torii where each castle road leaves the main roads, and a pair of lanterns
+    for (const f of FORT_SITES) {
+      const t = 0.35, x = f.ax + (f.gx - f.ax) * t, z = f.az + (f.gz - f.az) * t;
+      const ry = Math.atan2(f.gx - f.ax, f.gz - f.az);
+      const y = heightAt(x, z) - 0.2;
+      const tm = new MB();
+      for (const sx of [-1, 1]) tm.add(M.lacquer, new THREE.CylinderGeometry(0.28, 0.34, 6.4, 10), sx * 2.8, 3.2, 0, 0, 0, sx * 0.03);
+      tm.add(M.lacquer, box(7.6, 0.45, 0.6), 0, 5.0, 0);
+      tm.add(M.kuro, box(9.0, 0.5, 0.8), 0, 6.3, 0);
+      tm.add(M.kuro, new THREE.CylinderGeometry(0.4, 0.4, 9.6, 6), 0, 6.65, 0, 0, 0, Math.PI / 2, 1, 1, 0.5);
+      tm.add(M.lacquer, box(0.4, 1.3, 0.4), 0, 5.65, 0);
+      const g = tm.build();
+      g.position.set(x, y, z); g.rotation.y = ry;
+      this.root.add(g);
+      const c = Math.cos(ry), sn = Math.sin(ry);
+      for (const sx of [-1, 1]) {
+        G.nav.blockCircle(x + sx * 2.8 * c, z - sx * 2.8 * sn, 0.4, y + 6);
+        const lx = x + sx * 4.2 * c + 3 * sn, lz = z - sx * 4.2 * sn + 3 * c;
+        stoneLantern(mb, lx, lz, heightAt(lx, lz) - 0.05, 0.9);
+        G.nav.blockCircle(lx, lz, 0.4, 0);
+      }
+    }
+    this.root.add(mb.build());
   }
 
   // ---------- helpers ----------
