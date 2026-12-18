@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { G } from '../state';
 import { Input } from '../core/input';
+import { clanLook } from '../world/materials';
 import { Humanoid, Act, WeaponKind } from './humanoid';
 import { floorAt, moveXZ, unstick } from '../nav';
 import { clamp, dampAngle, yawTo } from '../core/util';
@@ -66,7 +67,7 @@ export class Player implements Unit {
   fallStartY = 0;
 
   constructor() {
-    this.h = new Humanoid({ armor: 0x161a26, cloth: 0x26304a, trim: 0xb08a3e, helm: 'kabuto', samurai: true, crest: 0xe0b450, cloak: true, cloakColor: 0x6e1712, shield: false });
+    this.h = new Humanoid({ ...clanLook('player', true), armor: 0x141b30, trim: 0xc89a48, helm: 'kabuto', samurai: true, cloak: true, cloakColor: 0x7a1a14, shield: false });
     this.h.setWeapon('sword');
   }
   get alive() { return this.act !== 'dead'; }

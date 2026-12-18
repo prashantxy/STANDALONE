@@ -6,7 +6,7 @@ import { floorAt, moveXZ, idxOf, cellX, cellZ, lineClear, astar, CELL, unstick }
 import { Structure } from '../fortress/structures';
 import { dampAngle, rand, yawTo, clamp } from '../core/util';
 import type { Unit } from './projectiles';
-import { M, CLAN_COLORS, ClanKey } from '../world/materials';
+import { M, ClanKey, clanLook } from '../world/materials';
 
 export type EKind = 'raider' | 'shield' | 'brute' | 'archer' | 'climber';
 export interface EDef {
@@ -86,8 +86,7 @@ export class Enemy implements Unit {
   constructor(public kind: EKind, x: number, z: number, state: EState = 'march', public clan: Exclude<ClanKey, 'player'> = 'kurenai') {
     this.def = ETYPES[kind];
     this.hp = this.def.hp * (1 + Math.max(0, G.flags.sieges - 1) * 0.08);
-    const cc = CLAN_COLORS[clan];
-    const look = { ...this.def.look, armor: kind === 'climber' ? this.def.look.armor : cc.armor, cloth: kind === 'climber' ? this.def.look.cloth : cc.cloth, sashimono: kind === 'climber' ? undefined : M.clanBanner[clan] };
+    const look = kind === 'climber' ? { ...this.def.look } : { ...this.def.look, ...clanLook(clan, kind === 'shield' || kind === 'brute'), sashimono: M.clanBanner[clan] };
     this.h = new Humanoid(look);
     this.h.setWeapon(this.def.weapon, true);
     const sc = this.def.look.scale ?? 1;

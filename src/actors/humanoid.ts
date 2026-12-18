@@ -10,10 +10,49 @@ export interface Look {
   helm: 'knight' | 'horned' | 'hood' | 'spiked' | 'bare' | 'skull' | 'kabuto' | 'jingasa' | 'shinobi' | 'oni';
   /** Layered lamellar plates: sode on the shoulders, kusazuri skirt. */
   samurai?: boolean; crest?: number; mask?: boolean; sashimono?: THREE.Material;
+  /** Odoshi: the colours of the silk lacing, row by row, top to bottom. */
+  odoshi?: number[];
+  crestKind?: 'kuwagata' | 'antler' | 'horns' | 'crescent' | 'rabbit' | 'sun';
+  /** Crest disc on the chest. */
+  mon?: number;
+  /** Wide pleated trousers. */
+  hakama?: number;
   eyes?: number; scale?: number; bulk?: number; shield?: boolean; cloak?: boolean; cloakColor?: number;
 }
 
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
+const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
+/** Lacquered lamellar plates laced in coloured silk rows (odoshi). */
+function odoshiMat(colors: number[], plate: number) {
+  const k = `odoshi|${colors.join(',')}|${plate}`;
+  if (matCache.has(k)) return matCache.get(k)!;
+  const S = 128, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d')!;
+  const rows = 8, rh = S / rows;
+  for (let r = 0; r < rows; r++) {
+    const col = colors[r % colors.length];
+    // lacquered plate strip
+    g.fillStyle = hex(plate); g.fillRect(0, r * rh, S, rh);
+    const sh = g.createLinearGradient(0, r * rh, 0, (r + 1) * rh);
+    sh.addColorStop(0, 'rgba(255,255,255,0.22)'); sh.addColorStop(0.35, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.45)');
+    g.fillStyle = sh; g.fillRect(0, r * rh, S, rh);
+    // vertical silk lacing over the plate: dense columns of the row colour
+    for (let x = 0; x < S; x += 8) {
+      g.fillStyle = hex(col); g.fillRect(x + 1, r * rh + 2, 5, rh - 4);
+      g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x + 5, r * rh + 2, 1, rh - 4);
+      g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(x + 1, r * rh + 2, 1, rh - 4);
+    }
+    // cross-knots on the plate edge
+    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, (r + 1) * rh - 2, S, 2);
+    for (let x = 4; x < S; x += 16) { g.fillStyle = hex(col); g.fillRect(x, (r + 1) * rh - 4, 6, 3); }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.42, metalness: 0.25 });
+  matCache.set(k, m);
+  return m;
+}
 function mat(color: number, rough = 0.8, metal = 0.1) {
   const k = `${color}|${rough}|${metal}`;
   if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }));
@@ -120,8 +159,15 @@ export class Humanoid {
     // legs
     for (const [leg, sx] of [[this.legL, -1], [this.legR, 1]] as const) {
       const mb = new MB();
-      mb.add(cloth, new THREE.CapsuleGeometry(0.1 * bulk, 0.55, 3, 7), 0, -0.4, 0);
-      mb.add(armor, box(0.2 * bulk, 0.28, 0.2 * bulk), 0, -0.55, 0.02);
+      if (look.hakama !== undefined) {
+        const hk = mat(look.hakama, 0.9, 0);
+        mb.add(hk, new THREE.CylinderGeometry(0.11 * bulk, 0.17 * bulk, 0.62, 8), 0, -0.36, 0);
+        for (let i = 0; i < 3; i++) mb.add(dark, box(0.006, 0.55, 0.01), (i - 1) * 0.07 * bulk, -0.38, 0.14 * bulk);
+        mb.add(armor, box(0.19 * bulk, 0.2, 0.19 * bulk), 0, -0.72, 0.02);
+      } else {
+        mb.add(cloth, new THREE.CapsuleGeometry(0.1 * bulk, 0.55, 3, 7), 0, -0.4, 0);
+        mb.add(armor, box(0.2 * bulk, 0.28, 0.2 * bulk), 0, -0.55, 0.02);
+      }
       mb.add(dark, box(0.17 * bulk, 0.16, 0.3), 0, -0.86, 0.05);
       leg.add(mb.build());
       leg.position.set(sx * 0.12 * bulk, 0.95, 0);
@@ -136,12 +182,18 @@ export class Humanoid {
       mb.add(cloth, box(0.36 * bulk, 0.5, 0.03), 0, -0.05, 0.16 * bulk);
       for (const sx of [-1, 1]) mb.add(armor, new THREE.SphereGeometry(0.13 * bulk, 7, 5, 0, Math.PI * 2, 0, Math.PI / 2), sx * 0.27 * bulk, 0.6, 0, 0, 0, sx * -0.35);
       if (look.samurai) {
-        // lamellar dō: horizontal lacing lines
-        for (let k = 0; k < 5; k++) mb.add(trim, box(0.47 * bulk, 0.012, 0.31 * bulk), 0, 0.26 + k * 0.075, 0.012);
-        // kusazuri: skirt of plates
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          mb.add(armor, box(0.17 * bulk, 0.3, 0.025), Math.sin(a) * 0.22 * bulk, -0.03, Math.cos(a) * 0.17 * bulk, -0.18 * Math.cos(a), a, 0.18 * Math.sin(a) * 0);
+        const lace = look.odoshi ? odoshiMat(look.odoshi, look.armor) : armor;
+        // laced dō over the chest and back
+        mb.add(lace, box(0.5 * bulk, 0.44, 0.33 * bulk, 0.5), 0, 0.4, 0.012);
+        mb.add(trim, box(0.52 * bulk, 0.05, 0.35 * bulk), 0, 0.63, 0.012);
+        if (look.mon !== undefined) {
+          mb.add(mat(look.mon, 0.5, 0.1), new THREE.CylinderGeometry(0.085 * bulk, 0.085 * bulk, 0.02, 16), 0, 0.42, 0.18 * bulk, Math.PI / 2, 0, 0);
+          mb.add(mat(0xf2ecdc, 0.6, 0), new THREE.CylinderGeometry(0.105 * bulk, 0.105 * bulk, 0.012, 16), 0, 0.42, 0.172 * bulk, Math.PI / 2, 0, 0);
+        }
+        // kusazuri: flared skirt of laced plates
+        for (let i = 0; i < 7; i++) {
+          const a = (i / 7) * Math.PI * 2;
+          mb.add(lace, box(0.17 * bulk, 0.3, 0.025, 0.5), Math.sin(a) * 0.24 * bulk, -0.04, Math.cos(a) * 0.18 * bulk, 0.22 * Math.cos(a), a, -0.22 * Math.sin(a));
         }
       }
       this.torso.add(mb.build());
@@ -191,7 +243,30 @@ export class Humanoid {
           for (let k = 0; k < 3; k++) mb.add(armor, new THREE.CylinderGeometry(0.17 + k * 0.035, 0.2 + k * 0.04, 0.06, 12, 1, true, Math.PI * 0.75, Math.PI * 1.5), 0, 0.12 - k * 0.055, -0.005);
           for (const sx of [-1, 1]) mb.add(armor, box(0.06, 0.08, 0.012), sx * 0.15, 0.17, 0.09, 0, sx * 0.9, 0); // fukigaeshi
           const crest = mat(look.crest ?? 0xd4a64a, 0.3, 0.9);
-          for (const sx of [-1, 1]) mb.add(crest, box(0.02, 0.22, 0.012), sx * 0.07, 0.32, 0.15, 0, 0, sx * -0.55); // kuwagata horns
+          switch (look.crestKind ?? 'kuwagata') {
+            case 'kuwagata':
+              for (const sx of [-1, 1]) mb.add(crest, box(0.02, 0.26, 0.012), sx * 0.08, 0.34, 0.15, 0, 0, sx * -0.55);
+              break;
+            case 'antler':
+              for (const sx of [-1, 1]) {
+                mb.add(crest, new THREE.CylinderGeometry(0.012, 0.02, 0.42, 5), sx * 0.12, 0.42, 0.06, 0, 0, sx * -0.35);
+                for (let t = 0; t < 3; t++) mb.add(crest, new THREE.CylinderGeometry(0.008, 0.013, 0.16, 4), sx * (0.13 + t * 0.045), 0.38 + t * 0.09, 0.06, 0, 0, sx * (0.6 - t * 0.2));
+              }
+              break;
+            case 'horns':
+              for (const sx of [-1, 1]) mb.add(crest, new THREE.TorusGeometry(0.17, 0.022, 5, 12, Math.PI * 0.75), sx * 0.1, 0.27, 0.04, 0, sx < 0 ? Math.PI : 0, -0.25);
+              break;
+            case 'crescent':
+              mb.add(crest, new THREE.TorusGeometry(0.2, 0.016, 4, 18, Math.PI * 0.9), 0, 0.2, 0.16, 0, 0, Math.PI * 0.05);
+              break;
+            case 'rabbit':
+              for (const sx of [-1, 1]) mb.add(crest, new THREE.SphereGeometry(0.05, 7, 6), sx * 0.06, 0.48, 0.0, 0, 0, sx * -0.15, 0.7, 3.6, 0.3);
+              break;
+            case 'sun':
+              mb.add(mat(0xc8281e, 0.4, 0.2), new THREE.CylinderGeometry(0.12, 0.12, 0.012, 18), 0, 0.36, 0.12, Math.PI / 2, 0, 0);
+              mb.add(crest, new THREE.TorusGeometry(0.125, 0.012, 4, 20), 0, 0.36, 0.12);
+              break;
+          }
           mb.add(crest, new THREE.CylinderGeometry(0.03, 0.03, 0.01, 8), 0, 0.22, 0.155, Math.PI / 2, 0, 0);
           if (look.mask !== false) { mb.add(dark, box(0.16, 0.07, 0.03), 0, 0.06, 0.12); mb.add(mat(0x9b2a1c, 0.5, 0.3), box(0.06, 0.02, 0.02), 0, 0.09, 0.136); }
           break;
@@ -234,7 +309,12 @@ export class Humanoid {
       const mb = new MB();
       mb.add(cloth, new THREE.CapsuleGeometry(0.075 * bulk, 0.42, 3, 6), 0, -0.28, 0);
       mb.add(armor, box(0.15 * bulk, 0.22, 0.15 * bulk), 0, -0.47, 0);
-      if (look.samurai) for (let k = 0; k < 3; k++) mb.add(armor, box(0.24 * bulk, 0.075, 0.2 * bulk), sx * 0.04, -0.02 - k * 0.08, 0, 0, 0, sx * 0.22);
+      if (look.samurai) {
+        const lace = look.odoshi ? odoshiMat(look.odoshi, look.armor) : armor;
+        // big rectangular sode hanging off the shoulder
+        mb.add(lace, box(0.07, 0.34, 0.26 * bulk, 0.5), sx * 0.1, -0.12, 0, 0, 0, sx * 0.28);
+        mb.add(trim, box(0.075, 0.03, 0.27 * bulk), sx * 0.055, 0.04, 0, 0, 0, sx * 0.28);
+      }
       arm.add(mb.build());
       arm.position.set(sx * 0.31 * bulk, 0.6, 0);
       this.torso.add(arm);

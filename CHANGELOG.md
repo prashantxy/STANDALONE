@@ -5,10 +5,13 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/index-DVvQenD9.js 822.58 kB │ gzip: 226.29 kB
-- Built at commit `114fa25` on 2026-12-18
+- Bundle: dist/assets/index-Cts3MOg6.js 825.27 kB │ gzip: 227.21 kB
+- Built at commit `3ca5663` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `3ca5663` · Valley dressing: cherry groves along the roads, torii and lanterns on every castle road
+
 
 ### 2026-12-18 · `114fa25` · Daylight pass: brighter exposure and sun, autumn valley palette, gravel courtyards in clan castles
 

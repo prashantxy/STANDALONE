@@ -256,12 +256,18 @@ function kawaraCanvas(seed: number) {
 
 export const CLAN_KEYS = ['player', 'kurenai', 'kageyama', 'aoba'] as const;
 export type ClanKey = (typeof CLAN_KEYS)[number];
-export const CLAN_COLORS: Record<ClanKey, { field: [number, number, number]; mon: [number, number, number]; armor: number; cloth: number }> = {
-  player: { field: [232, 226, 212], mon: [24, 28, 44], armor: 0x1c2030, cloth: 0x2b3550 },
-  kurenai: { field: [150, 22, 22], mon: [18, 14, 12], armor: 0x3a1210, cloth: 0x6e1712 },
-  kageyama: { field: [22, 20, 28], mon: [196, 186, 210], armor: 0x16151c, cloth: 0x2c2638 },
-  aoba: { field: [38, 74, 58], mon: [230, 220, 190], armor: 0x1e2c24, cloth: 0x2f4f3e },
+type CrestKind = 'kuwagata' | 'antler' | 'horns' | 'crescent' | 'rabbit' | 'sun';
+export const CLAN_COLORS: Record<ClanKey, { field: [number, number, number]; mon: [number, number, number]; armor: number; cloth: number; odoshi: number[]; hakama: number; crest: number; crestKind: CrestKind; chest: number }> = {
+  player: { field: [232, 226, 212], mon: [24, 28, 44], armor: 0x1c2030, cloth: 0x2b3550, odoshi: [0x22408f, 0x6f9fd8, 0xd8b25a, 0x22408f, 0xe9e1cf], hakama: 0x2a3148, crest: 0xe0b450, crestKind: 'horns', chest: 0x1d2440 },
+  kurenai: { field: [150, 22, 22], mon: [18, 14, 12], armor: 0x2a0d0b, cloth: 0x6e1712, odoshi: [0xb3221a, 0xb3221a, 0x161211, 0xe0a030], hakama: 0x4a1612, crest: 0xd4a64a, crestKind: 'kuwagata', chest: 0xb3221a },
+  kageyama: { field: [22, 20, 28], mon: [196, 186, 210], armor: 0x121118, cloth: 0x2c2638, odoshi: [0x4b3b72, 0x17161d, 0x9d8fc0, 0x17161d], hakama: 0x1d1a26, crest: 0xc8c8d4, crestKind: 'crescent', chest: 0x9d8fc0 },
+  aoba: { field: [38, 74, 58], mon: [230, 220, 190], armor: 0x1a2a20, cloth: 0x2f4f3e, odoshi: [0x3f7a52, 0xe8dcc0, 0x3f7a52, 0xc89a3a], hakama: 0x3b4a3a, crest: 0xd8c27a, crestKind: 'antler', chest: 0x3f7a52 },
 };
+/** A clan's armour, ready to spread into a Look. */
+export function clanLook(c: ClanKey, officer = false) {
+  const k = CLAN_COLORS[c];
+  return { armor: k.armor, cloth: k.cloth, odoshi: k.odoshi, hakama: k.hakama, crest: k.crest, crestKind: k.crestKind, mon: officer ? k.chest : undefined };
+}
 
 /** Tall nobori banner with the clan crest (mon). */
 function clanCanvas(clan: ClanKey) {

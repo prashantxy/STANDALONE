@@ -7,7 +7,7 @@ import { Structure } from '../fortress/structures';
 import { dampAngle, yawTo, rand } from '../core/util';
 import type { Unit } from './projectiles';
 import type { Enemy } from './enemy';
-import { M } from '../world/materials';
+import { M, clanLook } from '../world/materials';
 
 export type SoldierKind = 'infantry' | 'archer' | 'shield' | 'spear' | 'heavy';
 export type Order = 'gate' | 'keep' | 'follow' | 'walls' | 'camp' | 'post';
@@ -62,7 +62,7 @@ export class Soldier implements Unit {
   constructor(public kind: SoldierKind, x: number, z: number, hpMul = 1) {
     this.def = SOLDIERS[kind];
     this.maxHp = this.hp = this.def.hp * hpMul;
-    this.h = new Humanoid({ ...this.def.look, sashimono: M.clanBanner.player });
+    this.h = new Humanoid({ ...this.def.look, ...clanLook('player', kind === 'heavy' || kind === 'shield'), sashimono: M.clanBanner.player });
     this.h.setWeapon(this.def.weapon);
     this.pos.set(x, floorAt(x, z, 'player'), z);
     unstick(this.pos, 'player');
