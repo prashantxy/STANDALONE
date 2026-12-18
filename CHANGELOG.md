@@ -6,11 +6,24 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 
 - Status: passing (typecheck + production build)
 - Bundle: dist/assets/vendor-CMXTC-P9.js 22.15 kB │ gzip: 6.21 kB
-- Bundle: dist/assets/index-xLh3uexy.js 208.04 kB │ gzip: 74.29 kB
+- Bundle: dist/assets/index-BTkVRCzL.js 208.25 kB │ gzip: 74.39 kB
 - Bundle: dist/assets/three-CYiuQ55a.js 600.75 kB │ gzip: 149.48 kB
-- Built at commit `aedf457` on 2026-12-18
+- Built at commit `4e7eb74` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `4e7eb74` · Desktop optimisation: pixel budget, adaptive quality, UI scale; landing scrolls again
+
+- Render resolution follows a pixel budget so 4K/Retina screens don't render 30M px a frame
+- Auto quality steps resolution down on long frames and back up with headroom; bloom and soft
+  shadows drop on lower tiers. Pause menu: Graphics · Auto/High/Balanced/Low (saved)
+- Interface scales with the window (laptop 0.8 to 4K 1.8); ultrawide padding; short-screen gate layout
+- Debounced resize, DPR change when moving between monitors, WebGL check and context-lost recovery,
+  audio suspends in background tabs, webkitAudioContext fallback for older Safari
+- three.js split into its own long-cached chunk; es2022 target
+- Fix: the faded gate still caught wheel and clicks over its bar/strip, blocking the scroll story;
+  scrolling on the landing now enters straight into it
+
 
 ### 2026-12-18 · `aedf457` · Unslop the UI: quiet ink chrome, one vermilion accent, hanko seal signature
 

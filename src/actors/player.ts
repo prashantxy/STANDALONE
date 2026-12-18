@@ -126,10 +126,10 @@ export class Player implements Unit {
     let mx = 0, mz = 0;
     const menu = G.ui.blocking();
     if (!menu) {
-      if (Input.key('KeyW')) { mx += fx; mz += fz; }
-      if (Input.key('KeyS')) { mx -= fx; mz -= fz; }
-      if (Input.key('KeyD')) { mx += rx; mz += rz; }
-      if (Input.key('KeyA')) { mx -= rx; mz -= rz; }
+      if (Input.key('KeyW') || Input.key('ArrowUp')) { mx += fx; mz += fz; }
+      if (Input.key('KeyS') || Input.key('ArrowDown')) { mx -= fx; mz -= fz; }
+      if (Input.key('KeyD') || Input.key('ArrowRight')) { mx += rx; mz += rz; }
+      if (Input.key('KeyA') || Input.key('ArrowLeft')) { mx -= rx; mz -= rz; }
       if (Input.hit('KeyV')) this.walkToggle = !this.walkToggle;
     }
     const ml = Math.hypot(mx, mz);

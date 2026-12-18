@@ -15,7 +15,7 @@ npm run changelog  # rebuild CHANGELOG.md from git history
 
 ## Controls
 
-WASD move · mouse look · LMB attack (hold for heavy) · RMB block · C roll · Space jump · 1-4 katana / naginata / yari / yumi · E interact · F squad follow · B build · T troops · M map · H help
+WASD or arrow keys move · mouse look · LMB attack (hold for heavy) · RMB block · C roll · Space jump · 1-4 katana / naginata / yari / yumi · E interact · F squad follow · B build · T troops · M map · H help
 
 ## History
 

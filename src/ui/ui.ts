@@ -420,7 +420,7 @@ const ORDER_LABEL: Record<Order, string> = { gate: 'Hold the gate', keep: 'Guard
 const ORDER_TEXT: Record<Order, string> = { gate: 'Soldiers hold the gate', keep: 'Soldiers fall back to the Heartstone', walls: 'Archers man the towers', follow: 'Soldiers follow you', camp: 'Soldiers hold the camp', post: 'Soldiers hold the castle' };
 
 const HELP = `<div class="help">
-<div><kbd>W A S D</kbd> move <kbd>Shift</kbd> sprint <kbd>V</kbd> walk toggle <kbd>Space</kbd> jump <kbd>C</kbd> dodge roll</div>
+<div><kbd>W A S D</kbd> or <kbd>↑ ← ↓ →</kbd> move <kbd>Shift</kbd> sprint <kbd>V</kbd> walk toggle <kbd>Space</kbd> jump <kbd>C</kbd> dodge roll</div>
 <div><kbd>LMB</kbd> light attack (click again to chain) · hold <kbd>LMB</kbd> heavy attack · <kbd>RMB</kbd> block (costs stamina)</div>
 <div><kbd>1</kbd> sword <kbd>2</kbd> axe <kbd>3</kbd> spear <kbd>4</kbd> bow (hold LMB to draw, release to loose)</div>
 <div><kbd>E</kbd> interact / gather / repair / rebuild · <kbd>U</kbd> upgrade the structure you stand by</div>

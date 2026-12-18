@@ -18,6 +18,8 @@ class InputState {
     this.canvas = canvas;
     addEventListener('keydown', (e) => {
       if (['Space', 'Tab', 'AltLeft', 'AltRight'].includes(e.code)) e.preventDefault();
+      // arrows move the samurai in play; in the scroll story they still scroll
+      if (e.code.startsWith('Arrow') && !document.body.classList.contains('titling')) e.preventDefault();
       if (e.repeat) return;
       this.down.add(e.code);
       this.pressed.add(e.code);
