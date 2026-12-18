@@ -26,7 +26,7 @@ export function chapters(): Chapter[] {
   };
   return [
     { n: '00', jp: '最後の砦', title: 'The Last Stronghold', tag: 'Takamine Castle', body: 'Nine castles. Three clans. One sword.', pos: [58, 36, 70], look: [0, 8, -6] },
-    { n: '01', jp: '合戦', title: 'The Battlefield', tag: 'Kassen', body: 'Your retainers meet the Kurenai on the south road. Lead from the front: katana, naginata, yari, yumi.', pos: [bx - 14, h(bx - 14, bz - 10) + 3.2, bz - 10], look: [bx, h(bx, bz) + 1.4, bz] },
+    { n: '01', jp: '合戦', title: 'The Battlefield', tag: 'Kassen', body: 'Your retainers meet the Kurenai on the south road. Lead from the front: katana, naginata, yari, yumi.', pos: [bx - 13, h(bx, bz) + 7.5, bz - 11], look: [bx, h(bx, bz) + 0.8, bz] },
     { n: '02', jp: '紅一族', title: 'The Kurenai Clan', tag: 'Akagane · Hiyama · Tsurugi', body: 'Crimson banners in the east. Many ashigaru, quick to march.', pos: away(ak, 26, 9), look: [ak.x, h(ak.x, ak.z) + 7, ak.z] },
     { n: '03', jp: '青葉一族', title: 'The Aoba Clan', tag: 'Aobayama · Kirigaoka · Shiranami', body: 'Green leaves in the west. Archers on every wall.', pos: away(ao, 24, 8), look: [ao.x, h(ao.x, ao.z) + 7, ao.z] },
     { n: '04', jp: '影山一族', title: 'The Kageyama Clan', tag: 'Yamigawa · Tsukiyomi · Kurokage', body: 'The crescent in the north. Shinobi come over the walls at night.', pos: away(ya, 22, 7), look: [ya.x, h(ya.x, ya.z) + 6, ya.z] },
