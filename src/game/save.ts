@@ -23,7 +23,7 @@ export function hasSave() { return !!localStorage.getItem(KEY); }
 export function clearSave() { localStorage.removeItem(KEY); }
 
 export function save() {
-  if (!G.running || !G.player) return;
+  if (!G.running || !G.player || (window as unknown as { __trailer?: boolean }).__trailer) return;
   const p = G.player;
   const data: SaveData = {
     v: 2,

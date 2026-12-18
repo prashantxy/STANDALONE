@@ -13,6 +13,16 @@ npm run build      # typecheck + production bundle in dist/
 npm run changelog  # rebuild CHANGELOG.md from git history
 ```
 
+## Launch trailer
+
+[`trailer/the-last-stronghold-trailer.mp4`](trailer/the-last-stronghold-trailer.mp4): 30 s, 1080p, cut from the live game.
+
+It is directed and scored in-engine by `src/trailer.ts`: scripted camera, time of day and armies, a WebAudio taiko and shakuhachi cue, titles drawn into a 2.39:1 frame, recorded with MediaRecorder. To re-shoot it, run `npm run dev`, open `http://localhost:5199/?trailer`, click **Enter with sound** and wait 31 s. The dev server writes `trailer/raw.webm`, then:
+
+```
+ffmpeg -i trailer/raw.webm -r 30 -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -af "alimiter=limit=0.89:level=false,afade=t=out:st=29.6:d=0.9" -movflags +faststart trailer/the-last-stronghold-trailer.mp4
+```
+
 ## Controls
 
 WASD or arrow keys move · mouse look · LMB attack (hold for heavy) · RMB block · C roll · Space jump · 1-4 katana / naginata / yari / yumi · E interact · F squad follow · B build · T troops · M map · H help

@@ -7,6 +7,9 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { CinematicShader, Motes } from './world/post';
 import { Intro, Skirmish, Lineup } from './intro';
 import { Quality, uiScale } from './core/quality';
+import { Trailer } from './trailer';
+const TRAILER = import.meta.env.DEV && new URLSearchParams(location.search).has('trailer');
+let trailer: Trailer | null = null;
 import { icon, LOGO } from './ui/icons';
 document.querySelectorAll<HTMLElement>('.brand-mark').forEach((e) => (e.innerHTML = LOGO));
 document.querySelectorAll<HTMLElement>('[data-ic]').forEach((e) => e.outerHTML = icon(e.dataset.ic!, 18));
@@ -140,7 +143,7 @@ function tickLoad(dt: number) {
 function boot() {
   setPct(18, 'Raising the castles');
   requestAnimationFrame(() => setTimeout(() => {
-    try { startGame(load()); }
+    try { startGame(TRAILER ? null : load()); }
     catch (e) { console.error(e); clearSave(); location.reload(); return; }
     G.titleMode = true;
     document.body.classList.add('titling');
@@ -160,6 +163,7 @@ function gateTick(dt: number) {
     btnSound.disabled = btnMute.disabled = false;
     (gate.querySelector('.g-load') as HTMLElement).style.opacity = '0';
       }
+  if (TRAILER) { if (readyAt >= 0 && !entered) { autoEl.textContent = 'Trailer: click Enter with sound to record'; } return; }
   if (readyAt >= 0 && !entered) {
     const left = AUTO - (performance.now() - readyAt) / 1000;
     autoEl.textContent = left > 0 ? `Entering with music in ${Math.ceil(left)}s` : '';
@@ -188,7 +192,24 @@ function enterGate(muted: boolean, auto = false) {
   btnC.textContent = hasSave() ? `Continue · Day ${G.time.day}` : 'Begin';
   btnN.classList.toggle('hidden', !hasSave());
 }
-btnSound.onclick = () => enterGate(false);
+btnSound.onclick = () => (TRAILER ? startTrailer() : enterGate(false));
+async function startTrailer() {
+  if (entered) return;
+  entered = true;
+  (window as unknown as { __trailer: boolean }).__trailer = true;
+  G.audio.init();
+  gate.classList.add('gone'); gateOpen = false;
+  lineup?.dispose(); lineup = null;
+  G.quality.mode = 'high'; G.quality.apply();
+  const pr = 1920 / innerWidth; renderer.setPixelRatio(pr); composer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+  trailer = new Trailer(canvas, camera);
+  await document.fonts.ready;
+  await trailer.start();
+  const blob = await trailer.done;
+  const r = await fetch('/__trailer', { method: 'POST', body: blob });
+  console.log('[trailer] saved', blob.size, r.status);
+  document.title = 'TRAILER SAVED';
+}
 // scrolling the landing screen carries straight on into the scroll story
 gate.addEventListener('wheel', (e) => { if (readyAt >= 0 && e.deltaY > 0) enterGate(false, true); }, { passive: true });
 btnMute.onclick = () => enterGate(true);
@@ -315,12 +336,13 @@ function frame() {
     const paused = G.ui.paused();
     if (!paused) step(raw);
     if (gateOpen) { gateTick(raw); lineup?.update(raw); }
-    else if (G.titleMode) { intro?.update(performance.now()); if (!paused) skirmish?.update(raw); }
+    else if (G.titleMode) { intro?.update(performance.now()); if (!paused) skirmish?.update(raw); trailer?.update(raw); }
     cine.uniforms.time.value = performance.now() / 1000;
     const hurt = G.player ? Math.max(0, 1 - G.player.hp / G.player.maxHp - 0.5) * 1.6 : 0;
     cine.uniforms.danger.value = Math.min(1, (G.sky?.dangerTint ?? 0) * 0.5 + hurt);
     G.ui.update(raw);
     composer.render();
+    trailer?.capture(raw);
   }
   Input.endFrame();
 }

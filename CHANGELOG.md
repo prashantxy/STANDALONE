@@ -6,11 +6,24 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 
 - Status: passing (typecheck + production build)
 - Bundle: dist/assets/vendor-nubnssWw.js 27.69 kB │ gzip: 8.22 kB
-- Bundle: dist/assets/index-DbPu0Y86.js 213.02 kB │ gzip: 76.24 kB
+- Bundle: dist/assets/index-Wak3ptm7.js 213.04 kB │ gzip: 76.26 kB
 - Bundle: dist/assets/three-BCqazXWF.js 601.53 kB │ gzip: 149.68 kB
-- Built at commit `10e745c` on 2026-12-18
+- Built at commit `e8b69c1` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `e8b69c1` · Samurai rebuilt: oval laced dō, ō-sode, three-tier kusazuri, kabuto with visor and shikoro, menpō
+
+- Dō is a tapered oval of laced lamellar with a lacquered munaita, gilt edge, shoulder straps
+  and cord belt; officers carry a small gilt mon instead of the white target ring
+- Kusazuri: six hanging panels, three flaring tiers each
+- Ō-sode: curved four-lame shoulder guards under a gilt kanmuri-ita; kote forearm plates and gloves
+- Kabuto: ridged bowl, tehen ring, mabizashi visor, four laced shikoro lames, gilt-edged fukigaeshi
+- Menpō half-mask with moustache and laced throat guard
+- Legs: pleated hakama, laced haidate, suneate with gilt splints, tabi and waraji
+- Lacing redrawn as dense silk cord in one clan colour with accent rows at the hem (no stripes)
+- Archers (both sides) now wear armour; unarmoured figures get rounded forearms and gloves
+
 
 ### 2026-12-18 · `10e745c` · Logo, Lucide icons, gate cleanup
 
