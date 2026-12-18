@@ -5,10 +5,13 @@ Build and commit history for The Last Stronghold. Regenerate with `npm run chang
 ## Latest build
 
 - Status: passing (typecheck + production build)
-- Bundle: dist/assets/index-CRPCBdyC.js 821.40 kB │ gzip: 225.83 kB
-- Built at commit `4888314` on 2026-12-18
+- Bundle: dist/assets/index-CVX-y8TH.js 821.44 kB │ gzip: 225.85 kB
+- Built at commit `75946ec` on 2026-12-18
 
 ## Commits
+
+### 2026-12-18 · `75946ec` · Add build and commit history: CHANGELOG.md generator and README build steps
+
 
 ### 2026-12-18 · `4888314` · Home walls, towers and gate restyled: ishigaki, plaster parapets, yagura roofs, tiled gatehouse
 

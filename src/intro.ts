@@ -116,7 +116,7 @@ export class Skirmish {
     for (let i = sa; i < 7; i++) {
       const kinds = ['infantry', 'spear', 'heavy', 'infantry', 'shield', 'archer'] as const;
       const s = new Soldier(kinds[i % kinds.length], bx - 10 + Math.random() * 4, bz - 6 + Math.random() * 12);
-      s.order = 'post'; s.postX = bx - 2; s.postZ = bz - 3;
+      s.order = 'post'; s.postX = bx - 2; s.postZ = bz - 3; s.intro = true;
       G.soldiers.push(s);
       this.soldiers.push(s);
     }
@@ -130,11 +130,10 @@ export class Skirmish {
     }
   }
   /** Clear the field when the game proper begins. */
-  end() {
-    for (const s of this.soldiers) { s.dispose(); s.removed = true; }
-    for (const e of this.enemies) { e.dispose(); e.removed = true; }
-    G.soldiers = G.soldiers.filter((s) => !this.soldiers.includes(s));
-    G.enemies = G.enemies.filter((e) => !this.enemies.includes(e));
-    this.soldiers = []; this.enemies = [];
+  static end() {
+    for (const s of G.soldiers) if (s.intro) { s.dispose(); s.removed = true; }
+    for (const e of G.enemies) if (e.tag === 'intro') { e.dispose(); e.removed = true; }
+    G.soldiers = G.soldiers.filter((s) => !s.intro);
+    G.enemies = G.enemies.filter((e) => e.tag !== 'intro');
   }
 }

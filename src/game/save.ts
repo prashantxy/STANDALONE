@@ -33,7 +33,7 @@ export function save() {
     quest: G.quests.step,
     player: { x: p.pos.x, z: p.pos.z, hp: Math.max(1, p.hp), weapon: p.weapon },
     structures: G.structures.list.map((s) => ({ id: s.id, key: s.def.key, x: s.x, z: s.z, rot: s.rot, level: s.level, hp: s.hp, progress: s.progress, destroyed: s.destroyed, enemyHeld: s.enemyHeld })),
-    soldiers: G.soldiers.filter((s) => !s.dead).map((s) => ({ kind: s.kind, hp: s.hp, maxHp: s.maxHp, order: s.order, x: s.pos.x, z: s.pos.z, px: s.postX, pz: s.postZ })),
+    soldiers: G.soldiers.filter((s) => !s.dead && !s.intro).map((s) => ({ kind: s.kind, hp: s.hp, maxHp: s.maxHp, order: s.order, x: s.pos.x, z: s.pos.z, px: s.postX, pz: s.postZ })),
     garrison: G.enemies.filter((e) => e.alive && e.tag === 'garrison').map((e) => ({ kind: e.kind, x: e.pos.x, z: e.pos.z, hp: e.hp, homeX: e.homeX, homeZ: e.homeZ, tower: e.stationed ? e.stationed.id : -1 })),
     nodes: Object.fromEntries(G.world.nodes.filter((n) => n.respawnAt > G.time.elapsed).map((n) => [n.id, n.respawnAt - G.time.elapsed])),
     explored: btoa(String.fromCharCode(...G.explored)),

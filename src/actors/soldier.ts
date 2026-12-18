@@ -56,6 +56,8 @@ export class Soldier implements Unit {
   removed = false;
   animIdx = 0;
   postX = 0; postZ = 0;
+  /** Title-screen extra: never saved, cleared when play starts. */
+  intro = false;
 
   constructor(public kind: SoldierKind, x: number, z: number, hpMul = 1) {
     this.def = SOLDIERS[kind];
@@ -293,7 +295,7 @@ export function assignSlots() {
 export function assignTowers() {
   const towers = G.structures.list.filter((t) => t.def.key === 'tower' && t.built && !t.enemyHeld && t.stationed < 0);
   for (const s of G.soldiers) {
-    if (s.dead || s.kind !== 'archer' || s.station || s.order === 'follow' || s.order === 'camp') continue;
+    if (s.dead || s.kind !== 'archer' || s.station || s.order === 'follow' || s.order === 'camp' || s.order === 'post') continue;
     const t = towers.shift();
     if (!t) break;
     s.stationOn(t);

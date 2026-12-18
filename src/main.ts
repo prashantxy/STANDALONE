@@ -113,9 +113,10 @@ if (restart !== null) enterGate(restart === 'muted');
 let intro: Intro | null = null;
 let skirmish: Skirmish | null = null;
 btnC.onclick = () => {
+  if (!G.running || !G.titleMode) return;
   G.titleMode = false;
   intro?.destroy();
-  skirmish?.end(); skirmish = null;
+  skirmish = null; Skirmish.end();
   document.body.classList.remove('titling');
   title.classList.add('gone');
   Input.lock();
