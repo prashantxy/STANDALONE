@@ -1,0 +1,63 @@
+# Changelog
+
+Build and commit history for The Last Stronghold. Regenerate with `npm run changelog`.
+
+## Latest build
+
+- Status: passing (typecheck + production build)
+- Bundle: dist/assets/index-CRPCBdyC.js 821.40 kB │ gzip: 225.83 kB
+- Built at commit `4888314` on 2026-12-18
+
+## Commits
+
+### 2026-12-18 · `4888314` · Home walls, towers and gate restyled: ishigaki, plaster parapets, yagura roofs, tiled gatehouse
+
+
+### 2026-12-18 · `2f7cd7a` · Home keep rebuilt as a tenshu: plaster hall, stacked tile roofs, gold shachi, lit shoji
+
+
+### 2026-12-18 · `8ee56d6` · Intro: battle camera looks down on the skirmish
+
+
+### 2026-12-18 · `8a36f3e` · Samurai re-theme and nine-castle conquest
+
+- Japanese materials: ishigaki stone, plaster, kawara tiles, lacquer, sakura,
+  clan crests (player, Kurenai, Aoba, Kageyama) on nobori and sashimono
+- Samurai characters: kabuto with crest, jingasa, shinobi, oni mask, sode and
+  kusazuri plates; katana, naginata, yari, yumi, kanabo
+- Nine rival castles generated on their own mounds with roads to the gate:
+  battered stone walls, corner yagura, gatehouse, three-storey tenshu
+- Conquest: kill a castle's garrison and hold the courtyard to take it;
+  rewards, retainers hold it, daily tribute, +2 troop cap per castle
+- Clans send war parties to retake your castles; strongest clan leads sieges
+- Quests: First Blood, Nine Castles; map and compass show clan castles
+- Intro: bilingual Japanese/English cards and a live skirmish on the field
+
+
+### 2026-12-18 · `4680967` · Cinematic visual pass and Lenis scroll-story intro
+
+- Post: film grain, chromatic aberration, grading, vignette, stronger bloom
+- Floating dust and ember motes with bokeh-style depth falloff
+- Generated normal maps for stone, wood, rock and terrain
+- Rugged noise-displaced boulders replace low-poly rocks and cliffs
+- Title is a Lenis-smoothed scroll story: camera flies through the real
+  world across 6 chapters with a numbered index and counter
+- UI restyled: Inter Tight, mono numerals, pills, red accent, no boxy panels
+
+
+### 2026-12-18 · `a3a656d` · Fix enemies stuck in narrow pass; expose game state in dev builds
+
+
+### 2026-12-18 · `b7afbc0` · Base game: world, fortress, combat, AI, sieges, capture and reclaim
+
+- Procedural terrain with 7 regions, day/night, weather, fog
+- Third-person warrior: sword/axe/spear/bow, combos, heavy, block, roll
+- Fortress structures with HP, damage states, rubble, build/repair/upgrade
+- Flow-field siege AI that breaches the weakest walls, climbers, archers
+- Soldiers with orders and tower stations; survivors as workers
+- Heartstone capture: fortress falls, occupation, exile camp, reclaim
+- Quests, lore, HUD, build/troop/forge/map menus, save/load
+
+
+### 2026-12-18 · `dd13ba1` · first commit: project scaffold (vite + three + typescript)
+
